@@ -103,7 +103,28 @@ export async function onRequest({ request }) {
         }
         if (restricted && !accountVerified) {
             guestHandler ??= createNeteaseGuest({ api, playlistIds: guestConfig });
-            const result = await guestHandler(route, params);
+            // The native package entry point does not perform the standalone server's XEAPI
+            // bootstrap. Prepare the key before its audio request, even on a cold function.
+            let result;
+            const audioRoute = route === 'song/url/v1' || route === 'song/url';
+            if (audioRoute) {
+                try {
+                    globalThis.deviceId ||= randomBytes(20).toString('hex').toUpperCase();
+                    await ensureKey(api, globalThis.deviceId);
+                } catch {
+                    console.warn('[NetEase guest] XEAPI initialization failed');
+                    return json({ code: 502, msg: 'NetEase guest XEAPI initialization failed', stage: 'guest-key-init' }, 502);
+                }
+            }
+            try {
+                result = await guestHandler(route, params);
+            } catch (error) {
+                // Report only a fixed classification, never raw upstream errors or credentials.
+                const missingKey = error instanceof Error && error.message === 'xeapi public key is missing';
+                const stage = missingKey ? 'guest-key-missing' : 'guest-native-request';
+                console.warn('[NetEase guest] ' + stage);
+                return json({ code: 502, msg: 'NetEase guest request failed', stage }, 502);
+            }
             if (!result?.body || typeof result.body !== 'object') return json({ code: 502, msg: 'Invalid upstream response' }, 502);
             const safe = { ...result.body };
             delete safe.cookie;
