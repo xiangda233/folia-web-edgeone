@@ -62,7 +62,7 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
                 if (cancelled || !isGuest()) return;
                 registerGuestTracks(tracks);
                 setSnapshot({ ...initial, status: 'ready', tracks, tracksWhole: true,
-                    detail: { ...collection, ...detail, isOwned: false, isLiked: false, creator: undefined } });
+                    detail: { ...collection, ...detail, name: config.welcomeText, description: undefined, isOwned: false, isLiked: false, creator: undefined } });
             } catch {
                 if (!cancelled) setSnapshot({ ...initial, status: 'error', error: { kind: 'generic', message: '无法加载歌单' } });
             }
@@ -78,7 +78,7 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
     }) : null, [snapshot]);
     const collection = useMemo<OnlineGridViewCollectionDescriptor | undefined>(() => entry ? {
         ...entry, source: 'online', type: 'playlist', isOwned: false,
-        name: snapshot?.detail?.name || entry.name,
+        name: config.welcomeText,
         coverUrl: snapshot?.detail?.coverUrl || entry.coverUrl,
         trackCount: snapshot?.detail?.trackCount ?? snapshot?.tracks.length,
     } : undefined, [entry, snapshot]);

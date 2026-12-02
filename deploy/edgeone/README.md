@@ -23,3 +23,7 @@ VITE_KUGOU_API_BASE=/api/kugou. The pinned SDK runs in lite mode without a liste
 Edit `src/extensions/guest/public-playlists.json` and redeploy. Example entry: `{"providerId":"netease","id":"123456","name":"Actual playlist title"}`. Supported provider IDs: netease, qq, kugou. Use only publicly accessible playlists and authorized playback; no owner credentials. Empty configuration shows only the original login entry. EdgeOne build enables the feature; other builds retain the upstream mode.
 
 This is an initial client-side UI and playback-entry restriction, not server-side authorization. Direct API calls remain governed by existing adapters. Provider login freshness, logout, navigation, queue handling and build require preview testing before production.
+
+### Guest welcome text and audio diagnostics
+
+Set `welcomeText` in `src/extensions/guest/public-playlists.json` to override the guest playlist title; the provider cover and tracks remain unchanged. Redeploy after editing. Audio request logs include `[NetEase audio diagnostic]` with numeric upstream codes, URL presence, preview status and session-presence booleans only. Do not share request headers, cookies or signed URLs. A missing URL is not proof of a specific entitlement or routing issue.

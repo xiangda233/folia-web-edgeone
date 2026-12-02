@@ -105,6 +105,20 @@ export async function onRequest({ request }) {
         if (!body || typeof body !== 'object' || Buffer.isBuffer(body)) return json({ code: 502, msg: 'Invalid upstream response' }, 502);
         const status = Number(answer.status);
         if (status >= 500) return json({ code: status, msg: 'NetEase upstream request failed' }, 502);
+        // Log only status facts for audio diagnostics, never credentials or signed media URLs.
+        if (route === 'song/url/v1') {
+            const item = Array.isArray(body.data) ? body.data[0] : undefined;
+            const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
+            console.info('[NetEase audio diagnostic]', JSON.stringify({
+                httpStatus: numeric(status), responseCode: numeric(body.code),
+                itemCode: numeric(item?.code), fee: numeric(item?.fee),
+                hasUrl: typeof item?.url === 'string' && item.url.length > 0,
+                preview: Boolean(item?.freeTrialInfo && typeof item.freeTrialInfo === 'object'),
+                anonymousSessionPresent: Boolean(cookie.MUSIC_A),
+                accountSessionPresent: Boolean(cookie.MUSIC_U),
+                quality: ['standard', 'exhigh', 'lossless', 'hires', 'jyeffect', 'vivid', 'jymaster', 'sky'].includes(params.level) ? params.level : 'other',
+            }));
+        }
         const safe = { ...body };
         if (route !== 'register/anonimous' && !(route === 'login/qr/check' && Number(body.code) === 803)) delete safe.cookie;
         return json(safe, Number.isInteger(status) && status >= 200 && status <= 499 && ![204, 205, 304].includes(status) ? status : 200);
