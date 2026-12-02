@@ -492,7 +492,16 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
         query.set('timestamp', String(Date.now()));
 
         const send = async (signal?: AbortSignal) => {
-            const response = await fetch(`${base}${ENDPOINTS[targetOperation]}?${query}`, { credentials: 'include', ...(signal ? { signal } : {}) });
+            const edgeone = base === '/api/kugou' || (typeof location !== 'undefined' && base === location.origin + '/api/kugou');
+            const response = edgeone
+                ? await fetch(`${base}${ENDPOINTS[targetOperation]}`, {
+                    method: 'POST',
+                    credentials: 'omit',
+                    headers: { 'Content-Type': 'application/json', 'X-Folia-Music-Cookie': encodeURIComponent(cookie) },
+                    body: JSON.stringify(Object.fromEntries([...query].filter(([key]) => key !== 'cookie'))),
+                    ...(signal ? { signal } : {}),
+                })
+                : await fetch(`${base}${ENDPOINTS[targetOperation]}?${query}`, { credentials: 'include', ...(signal ? { signal } : {}) });
             if (!response.ok) throw await toKugouWebHttpError(response);
             try {
                 return await response.json() as unknown;

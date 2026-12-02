@@ -1,7 +1,7 @@
 {
     "nodeVersion": "24.11.0",
     "installCommand": "npm ci",
-    "buildCommand": "node deploy/edgeone/patchNetease.mjs && VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease npm run build",
+    "buildCommand": "node deploy/edgeone/patchNetease.mjs && VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou npm run build",
     "outputDirectory": "./dist",
     "cloudFunctions": {
         "nodejs": {

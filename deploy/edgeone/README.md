@@ -13,3 +13,7 @@ VITE_NETEASE_API_BASE=/api/netease. No QQ secret required for NetEase. The origi
 ### Origin guard v2
 
 Sensitive requests require same-origin browser Fetch Metadata, or an exact URL origin match when metadata is absent. Cross-site and same-site (different origin) sensitive requests are rejected. Public credential-free reads are exempt only on explicitly selected routes. The diagnostic /api/diagnostic/origin reports fixed enums and booleans only. From the player tab, run fetch('/api/diagnostic/origin', {method:'POST'}).then(r=>r.json()).then(console.log). Run node --test deploy/edgeone/originGuard.test.mjs for the focused guard tests. Fetch Metadata is a browser CSRF defense, not user authentication or protection from direct HTTP clients.
+
+## KuGou preview
+
+VITE_KUGOU_API_BASE=/api/kugou. The pinned SDK runs in lite mode without a listener. The same-origin web transport sends parameters in POST JSON and cookies in the credential header; device identity is returned to the existing browser store. Public search and raster cover relays use fixed target rules, no incoming account credentials, HTTPS and no redirects. The legacy play-info fallback is not enabled on EdgeOne; playback must use authorized SDK responses. Desktop-only VIP renewal is not added. Disable sensitive request logging; test QR sign-in, authorized playback, lyrics, covers and separate browser profiles before public release. No live account probe was available during implementation.
