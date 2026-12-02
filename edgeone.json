@@ -2,5 +2,13 @@
     "nodeVersion": "24.11.0",
     "installCommand": "npm ci",
     "buildCommand": "npm run build",
-    "outputDirectory": "./dist"
+    "outputDirectory": "./dist",
+    "cloudFunctions": {
+        "nodejs": {
+            "externalNodeModules": [
+                "@neteasecloudmusicapienhanced/api",
+                "kugoumusicapi"
+            ]
+        }
+    }
 }
