@@ -1,3 +1,4 @@
+import { isGuest } from '../../../extensions/guest/access';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WallSlot } from '../../../components/wall/wallSlots';
@@ -669,13 +670,13 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
                 panel={panelActions}
                 openShortcut={interactions.openShortcut}
             />
-            <BravaisStageChrome
+            {!isGuest() && <BravaisStageChrome
                 isDaylight={isDaylight}
                 toolsClaimed={(isInteractive && owned) || handoff.role === 'out'}
                 back={back}
                 locatePlaying={locatePlaying}
                 onOpenLattice={onOpenLattice}
-            />
+            />}
         </section>
     );
 };

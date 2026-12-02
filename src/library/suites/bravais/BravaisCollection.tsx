@@ -1,3 +1,4 @@
+import { isGuest } from '../../../extensions/guest/access';
 import React, { useCallback, useMemo, useRef } from 'react';
 import { useIsPresent } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -340,7 +341,7 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         nowPlayingKey,
         queuedKeys,
         onPlayItem: callbacks.onPlayItem,
-        onEnqueueItem: callbacks.onEnqueueItem,
+        onEnqueueItem: declaredActions.actions.includes('enqueue') ? callbacks.onEnqueueItem : undefined,
         canCollectItem: callbacks.canCollectItem,
         onCollectItem: callbacks.onCollectItem,
         canSaveItemToPlaylist: callbacks.canSaveItemToPlaylist,
@@ -350,8 +351,8 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         canOpenArtist: callbacks.canOpenArtist,
         onOpenArtist: callbacks.onOpenArtist,
         onFocusEntry: callbacks.onFocusEntry,
-        onBack: callbacks.onBack,
-        onDone: callbacks.onDone,
+        onBack: isGuest() ? undefined : callbacks.onBack,
+        onDone: isGuest() ? undefined : callbacks.onDone,
         onPopTo: popTo,
         wall,
         entries,

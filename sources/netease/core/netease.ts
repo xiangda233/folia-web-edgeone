@@ -260,6 +260,26 @@ const setAnonymousCookie = (value: string | null): void => {
     neteaseEnv().pageStore('netease').set('anonymous_cookie', value);
 };
 
+// Coalesce anonymous registration within this browser; do not share a personal account.
+let anonymousRegistration: Promise<string | null> | undefined;
+const ensureAnonymousCookie = (base: string): Promise<string | null> => {
+    const stored = readNeteaseAnonymousCookie();
+    if (stored) return Promise.resolve(stored);
+    if (!anonymousRegistration) {
+        anonymousRegistration = withOnlineRequestLimit(async signal => {
+            const response = await fetch(`${base}/register/anonimous?timestamp=${Date.now()}`, { signal });
+            if (!response.ok) return null;
+            const result = await response.json();
+            if (typeof result?.cookie !== 'string' || !result.cookie.trim()) return null;
+            setAnonymousCookie(result.cookie);
+            return result.cookie as string;
+        }, NETEASE_ONLINE_REQUEST_LIMIT_MS).catch(() => null).finally(() => {
+            anonymousRegistration = undefined;
+        });
+    }
+    return anonymousRegistration;
+};
+
 // `limit`: the time limit the request gets, which starts when the request is sent: the wait for the
 // local backend's port above is not counted. 'sign-in': one of the requests a sign-in waits for, with
 // the sign-in's limit; an HTTP error answer to it throws NeteaseLoginHttpError instead of being read as
@@ -302,19 +322,14 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
         if (!isLoginOrStatusEndpoint) {
             let anonCookie = readNeteaseAnonymousCookie();
             if (!anonCookie && !endpoint.startsWith('/register/anonimous')) {
-                try {
-                    // The registration is part of the request it is made for: it gets the same limit.
-                    const register = (signal?: AbortSignal) => fetch(`${base}/register/anonimous?timestamp=${Date.now()}`, signal ? { signal } : undefined).then(r => r.json());
-                    const anonRes = await (limit === 'online' ? withOnlineRequestLimit(register, NETEASE_ONLINE_REQUEST_LIMIT_MS) : register());
-                    if (anonRes && typeof anonRes.cookie === 'string' && anonRes.cookie) {
-                        anonCookie = anonRes.cookie;
-                        setAnonymousCookie(anonCookie);
-                    }
-                } catch (e) {
-                    console.warn('Failed to fetch anonymous cookie', e);
-                }
+                anonCookie = await ensureAnonymousCookie(base);
             }
-            cookieToUse = anonCookie;
+            // A guest can still read public metadata when anonymous registration is refused.
+            // Do not silently treat an audio request without a session as a valid session.
+            if (!anonCookie && endpoint.startsWith('/song/url/v1')) {
+                throw neteaseError('unavailable', 'NetEase anonymous session could not be initialized');
+            }
+            cookieToUse = readNeteaseCookie() || anonCookie;
         }
     }
 

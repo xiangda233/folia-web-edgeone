@@ -2813,7 +2813,8 @@ export default function App() {
                             isInteractive={shouldShowHomeSurface}
                         /> : <GuestCollection theme={theme} isDaylight={isDaylight} isInteractive={shouldShowHomeSurface}
                             onPlay={(song, queue) => { void playSong(song, queue, false); }}
-                            onPlayAll={playOnlineQueueFromStart} onShuffle={playOnlineQueueShuffled} />
+                            onPlayAll={playOnlineQueueFromStart} onShuffle={playOnlineQueueShuffled}
+                            onToggle={togglePlay} onEnterPlayer={navigateToPlayer} />
                     ) : null}
                 </motion.div>
             </div>

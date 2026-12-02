@@ -784,6 +784,12 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                     const items = songs.slice(offset, offset + limit);
                     return pageOf(items, offset, offset + items.length < songs.length, songs.length);
                 },
+                async getPlaylistDetail(id, existingCollection) {
+                    const response = await neteaseApi.getPlaylistDetail(toNeteaseId(id));
+                    if (isRefusedNeteaseAnswer(response)) throw neteaseAnswerError(response, 'the playlist detail');
+                    if (!response?.playlist) return existingCollection || null;
+                    return normalizeNeteaseCollection(response.playlist, 'playlist');
+                },
                 async getAlbumDetail(id, existingCollection) {
                     const response = await neteaseApi.getAlbum(toNeteaseId(id));
                     // A refusing answer (the local backend's 502, NetEase's -462) says nothing of whether the album
