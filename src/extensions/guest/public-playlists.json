@@ -1,3 +1,9 @@
 {
-    "playlists": []
+    "playlists": [
+        {
+            "providerId": "netease",
+            "id": "13296725963",
+            "name": ""
+        }
+    ]
 }
