@@ -1,10 +1,11 @@
+import { allowOrigin } from '../_shared/originGuard.mjs';
 // Same-origin relay for QQ's public musicu endpoint; never forward browser credentials.
 export async function onRequest({ request }) {
     const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
     const fail = (status, error) => Response.json({ error }, { status, headers });
     const url = new URL(request.url);
-    const origin = request.headers.get('origin');
-    if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site') {
+    // GET forwards no browser credentials; POST must be same-origin.
+    if (!allowOrigin(request, request.method === 'GET')) {
         return fail(403, 'Forbidden origin');
     }
     if (!['GET', 'POST'].includes(request.method)) return fail(405, 'Method not allowed');

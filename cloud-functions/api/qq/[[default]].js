@@ -1,3 +1,4 @@
+import { allowOrigin } from '../../_shared/originGuard.mjs';
 import handleRequest from '@yakult-green-tea/qq-music-api/serverless';
 
 // EdgeOne adapter for the original sealed-session QQ Serverless handler.
@@ -5,8 +6,11 @@ export async function onRequest(context) {
     const request = context.request;
     const url = new URL(request.url);
     const headers = { 'Cache-Control': 'private, no-store' };
-    const origin = request.headers.get('origin');
-    if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site') {
+    const publicRead = request.method === 'GET'
+        && /^\/api\/qq\/getSongInfo\/[a-zA-Z0-9]+$/.test(url.pathname)
+        && !url.search && !request.headers.has('x-qq-session') && !request.headers.has('authorization')
+        && !request.headers.has('cookie');
+    if (!allowOrigin(request, publicRead)) {
         return Response.json({ error: 'Forbidden origin' }, { status: 403, headers });
     }
     if (!url.pathname.startsWith('/api/qq/')) {

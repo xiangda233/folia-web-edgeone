@@ -1,3 +1,4 @@
+import { allowOrigin } from '../../_shared/originGuard.mjs';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,8 +41,6 @@ function parseCookie(value) {
 }
 export async function onRequest({ request }) {
     const url = new URL(request.url);
-    const origin = request.headers.get('origin');
-    if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site') return json({ code: 403, msg: 'Forbidden origin' }, 403);
     const prefix = '/api/netease/';
     if (!url.pathname.startsWith(prefix)) return json({ code: 404, msg: 'Not Found', data: null }, 404);
     const route = url.pathname.slice(prefix.length);
@@ -49,6 +48,9 @@ export async function onRequest({ request }) {
     if (!routes.has(route)) return json({ code: 404, msg: 'Not Found', data: null }, 404);
     if (!['GET', 'POST'].includes(request.method)) return json({ code: 405, msg: 'Method not allowed' }, 405);
     const credential = request.headers.get('X-Folia-Music-Cookie') || '';
+    const publicRead = request.method === 'GET' && !credential && !url.searchParams.has('cookie')
+        && ['cloudsearch', 'search', 'lyric', 'lyric/new', 'song/detail'].includes(route);
+    if (!allowOrigin(request, publicRead)) return json({ code: 403, msg: 'Forbidden origin' }, 403);
     if (url.searchParams.has('cookie') || (request.method === 'GET' && (credential || route.startsWith('login/') || !['cloudsearch', 'search', 'lyric', 'lyric/new', 'song/detail', 'register/anonimous'].includes(route)))) {
         return json({ code: 400, msg: 'Use POST and credential header' }, 400);
     }
