@@ -311,9 +311,11 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
 
     const storedCookie = readNeteaseCookie();
 
+    const nativeGuest = !storedCookie && !isNeteaseDesktop() && (base === '/api/netease' || (typeof location !== 'undefined' && base === location.origin + '/api/netease'))
+        && /^\/(?:playlist\/(?:detail|track\/all)|song\/(?:url(?:\/v1)?|chorus)|lyric\/new)(?:\?|$)/.test(endpoint);
     let cookieToUse = storedCookie;
 
-    if (!cookieToUse) {
+    if (!cookieToUse && !nativeGuest) {
         const isLoginOrStatusEndpoint =
             endpoint.startsWith('/login') ||
       endpoint.startsWith('/user/account') ||

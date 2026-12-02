@@ -1,3 +1,5 @@
+import { createNeteaseGuest } from '../../_shared/neteaseGuest.mjs';
+import guestConfig from '../../_shared/neteaseGuestConfig.mjs';
 import { allowOrigin } from '../../_shared/originGuard.mjs';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,6 +14,8 @@ const require = createRequire(import.meta.url);
 const pkg = '@neteasecloudmusicapienhanced/api';
 const keyPath = join(tmpdir(), 'xeapi_public_key');
 let keyPending;
+let guestHandler;
+process.env.ENABLE_GENERAL_UNBLOCK = 'false';
 const json = (body, status = 200) => Response.json(body, { status, headers: {
     'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
 } });
@@ -78,6 +82,42 @@ export async function onRequest({ request }) {
         params.timeout = 12000;
         const loaded = await import('@neteasecloudmusicapienhanced/api');
         const api = loaded.default ?? loaded;
+        // A supplied MUSIC_U is not authentication: verify it upstream before granting an unrestricted
+        // catalog/audio request. Anonymous callers always use the public playlist boundary.
+        const restricted = ['playlist/detail', 'playlist/track/all', 'song/url/v1', 'song/url', 'lyric/new', 'song/chorus'].includes(route);
+        let accountVerified = false;
+        if (restricted && cookie.MUSIC_U) {
+            try {
+                // Verify with an isolated request closure, not the native guest singleton.
+                const requestPath = require.resolve(pkg + '/util/request.js');
+                delete require.cache[requestPath];
+                const accountRequest = require(requestPath);
+                const accountModule = require(pkg + '/module/user_account.js');
+                const result = await accountModule({ cookie, timeout: 12000 }, async (uri, data, options = {}) => {
+                    if (options.crypto === 'xeapi') await ensureKey(api, cookie.deviceId);
+                    return accountRequest(uri, data, { ...options, timeout: 12000, randomCNIP: false, realIP: '', ip: '' });
+                });
+                accountVerified = Number(result?.body?.code) === 200 && Boolean(result?.body?.profile?.userId);
+            } catch { /* Fail closed. */ }
+            if (!accountVerified) return json({ code: 401, msg: 'NetEase account verification failed' }, 401);
+        }
+        if (restricted && !accountVerified) {
+            guestHandler ??= createNeteaseGuest({ api, playlistIds: guestConfig });
+            const result = await guestHandler(route, params);
+            if (!result?.body || typeof result.body !== 'object') return json({ code: 502, msg: 'Invalid upstream response' }, 502);
+            const safe = { ...result.body };
+            delete safe.cookie;
+            if (Array.isArray(safe.data)) safe.data = safe.data.map(item => {
+                if (!item || typeof item !== 'object') return item;
+                const copy = { ...item }; delete copy.cookie; return copy;
+            });
+            if (route === 'song/url/v1' || route === 'song/url') {
+                const item = safe.data?.[0];
+                console.info('[NetEase guest audio]', JSON.stringify({ code: safe.code, itemCode: item?.code, hasUrl: Boolean(item?.url), preview: Boolean(item?.freeTrialInfo) }));
+            }
+            const status = Number(result.status);
+            return json(safe, Number.isInteger(status) && status >= 200 && status <= 499 && ![204, 205, 304].includes(status) ? status : 502);
+        }
         const name = route.replaceAll('/', '_');
         if (!Object.hasOwn(api, name) || typeof api[name] !== 'function') return json({ code: 404, msg: 'Not Found', data: null }, 404);
         // Each invocation gets a fresh request closure, avoiding shared upstream account-derived XEAPI session state.

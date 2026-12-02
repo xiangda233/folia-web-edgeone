@@ -31,3 +31,6 @@ Set `welcomeText` in `src/extensions/guest/public-playlists.json` to override th
 ### Anonymous audio compatibility
 
 EdgeOne visitors without a NetEase account use the requested level first. For an upstream item 404 with no URL, retry standard and then the regular `/song/url` at 128 kbps. Explicit entitlement errors and usable previews are not retried. Authenticated users retain their original requested quality. The provider's preview metadata is preserved; no unlocking or account sharing is used. Audio diagnostics include the endpoint and legacy bitrate.
+
+### Native anonymous NetEase playback
+The build synchronizes public playlist IDs from the existing guest JSON. Guest playlist/audio/lyric requests use native package calls with empty cookie and standard quality, and validate song membership against a 30-second snapshot. Account requests for these routes require upstream account verification. This does not authenticate other providers or all generic API routes. Network/production behavior still requires preview verification. The previous anonymous audio fallback is no longer used.

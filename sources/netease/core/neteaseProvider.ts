@@ -24,7 +24,6 @@ import { isNeteaseDesktop, neteaseEnv, neteaseError, neteaseTextKey, readNetease
 import { collectNeteaseLoginDiagnostics } from './neteaseLoginDiagnostics';
 import { describeNeteaseLoginFailure, neteaseCheckFailure } from './neteaseLoginFailure';
 import { describeNeteaseFailure, isRefusedNeteaseAnswer, neteaseAnswerError, neteaseNoUrlError } from './neteaseFailure';
-import { resolveGuestAudio } from './guestAudioFallback';
 import { neteaseLocalService } from './neteaseLocalService';
 import { createNeteaseExplore } from './neteaseExplore';
 import { neteaseRaw } from './neteaseRaw';
@@ -565,15 +564,8 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                         return !isNeteaseDesktop() && !readNeteaseCookie()
                             && (base === '/api/netease' || (typeof location !== 'undefined' && base === location.origin + '/api/netease'));
                     };
-                    const resolved = isEdgeOneGuest()
-                        ? await resolveGuestAudio(
-                            level,
-                            requested => neteaseApi.getSongUrl(id, requested),
-                            () => neteaseApi.getLegacySongUrl(id),
-                            isEdgeOneGuest,
-                        )
-                        : { answer: await neteaseApi.getSongUrl(id, level), downgraded: false };
-                    const response = resolved.answer;
+                    const guest = isEdgeOneGuest();
+                    const response = await neteaseApi.getSongUrl(id, guest ? 'standard' : level);
                     if (isRefusedNeteaseAnswer(response)) throw neteaseAnswerError(response, 'the song URL');
                     const raw = response?.data?.[0];
                     const rawUrl = raw?.url;
@@ -583,10 +575,12 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                     // 只认一个对象。上游的两条解锁路都写成别的，那是整首：server.js 的通用解锁写 JS 的 null，
                     // module/song_url_v1.js 带 unblock=true 时写字符串 'null'。
                     const preview = typeof raw?.freeTrialInfo === 'object' && raw.freeTrialInfo !== null;
+                    const clipStartSeconds = preview ? toFiniteNumber(raw.freeTrialInfo.start) : undefined;
                     const trackGain = toFiniteNumber(raw?.gain);
                     return {
                         url: String(rawUrl).replace(/^http:/, 'https:'),
-                        quality: resolved.downgraded ? 'standard' : quality,
+                        quality: guest ? 'standard' : quality,
+                        ...(clipStartSeconds === undefined ? {} : { clipStartMs: Math.max(0, clipStartSeconds) * 1000 }),
                         ...(preview ? { preview } : {}),
                         ...(trackGain === undefined ? {} : { replayGain: { trackGain } }),
                     };
