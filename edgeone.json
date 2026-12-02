@@ -1,7 +1,7 @@
 {
     "nodeVersion": "24.11.0",
     "installCommand": "npm ci",
-    "buildCommand": "npm run build",
+    "buildCommand": "VITE_QQ_API_BASE=/api/qq npm run build",
     "outputDirectory": "./dist",
     "cloudFunctions": {
         "nodejs": {
