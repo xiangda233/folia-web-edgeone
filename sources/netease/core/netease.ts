@@ -320,13 +320,13 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
       endpoint.startsWith('/logout');
 
         if (!isLoginOrStatusEndpoint) {
-            let anonCookie = readNeteaseAnonymousCookie();
+            let anonCookie: string | null = readNeteaseAnonymousCookie();
             if (!anonCookie && !endpoint.startsWith('/register/anonimous')) {
                 anonCookie = await ensureAnonymousCookie(base);
             }
             // A guest can still read public metadata when anonymous registration is refused.
             // Do not silently treat an audio request without a session as a valid session.
-            if (!anonCookie && endpoint.startsWith('/song/url/v1')) {
+            if (!anonCookie && endpoint.startsWith('/song/url')) {
                 throw neteaseError('unavailable', 'NetEase anonymous session could not be initialized');
             }
             cookieToUse = readNeteaseCookie() || anonCookie;
@@ -1042,6 +1042,11 @@ export const neteaseApi = {
     // randomCNIP=true added to improve success rate for some restricted tracks
     // https=true ensures URLs are returned with HTTPS protocol to avoid mixed content issues
         return fetchWithCreds(`/song/url/v1?id=${id}&level=${level}&randomCNIP=true&https=true`, {}, 'online');
+    },
+
+    // EdgeOne guest compatibility: the regular legacy endpoint at standard bitrate.
+    getLegacySongUrl: async (id: number) => {
+        return fetchWithCreds(`/song/url?id=${id}&br=128000&https=true`, {}, 'online');
     },
 
     getLyric: async (id: number) => {

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 // Route allowlist derived from the pinned Folia provider and raw endpoint contract.
-const routes = new Set('register/anonimous login/qr/key login/qr/create login/qr/check login/status logout user/account user/detail user/playlist playlist/track/all playlist/detail playlist/tracks playlist/create playlist/delete playlist/subscribe playlist/detail/dynamic song/detail song/url/v1 song/copyright/rcmd song/chorus lyric lyric/new cloud/lyric/get cloudsearch search like likelist scrobble/v1 scrobble user/record user/cloud user/cloud/detail album album/sub album/sublist album/new album/detail/dynamic artist/detail artist/album artist/top/song artist/songs personal_fm personal/fm/mode fm_trash recommend/songs recommend/songs/dislike history/recommend/songs history/recommend/songs/detail recommend/category/configs recommend/category/songs recommend/category/set personalized homepage/block/page recommend/resource toplist top/song top/playlist simi/song listen/data/total listen/data/realtime/report listen/data/report listen/data/today/song listen/data/song/play/rank listen/data/year/report summary/annual record/recent/song recent/listen/list user/subcount user/level user/follows user/followeds song/like/check song/wiki/summary comment/music comment/hot artist/desc toplist/detail playlist/name/update playlist/desc/update playlist/tags/update artist/sub follow daily_signin'.split(' '));
+const routes = new Set('register/anonimous login/qr/key login/qr/create login/qr/check login/status logout user/account user/detail user/playlist playlist/track/all playlist/detail playlist/tracks playlist/create playlist/delete playlist/subscribe playlist/detail/dynamic song/detail song/url/v1 song/url song/copyright/rcmd song/chorus lyric lyric/new cloud/lyric/get cloudsearch search like likelist scrobble/v1 scrobble user/record user/cloud user/cloud/detail album album/sub album/sublist album/new album/detail/dynamic artist/detail artist/album artist/top/song artist/songs personal_fm personal/fm/mode fm_trash recommend/songs recommend/songs/dislike history/recommend/songs history/recommend/songs/detail recommend/category/configs recommend/category/songs recommend/category/set personalized homepage/block/page recommend/resource toplist top/song top/playlist simi/song listen/data/total listen/data/realtime/report listen/data/report listen/data/today/song listen/data/song/play/rank listen/data/year/report summary/annual record/recent/song recent/listen/list user/subcount user/level user/follows user/followeds song/like/check song/wiki/summary comment/music comment/hot artist/desc toplist/detail playlist/name/update playlist/desc/update playlist/tags/update artist/sub follow daily_signin'.split(' '));
 const reserved = /^(cookie|proxy|realip|ip|randomcnip|url|baseurl|domain|headers|request|crypto|e_r|ua|checktoken|timeout|unblock|__proto__|constructor|prototype)$/i;
 const require = createRequire(import.meta.url);
 const pkg = '@neteasecloudmusicapienhanced/api';
@@ -106,16 +106,17 @@ export async function onRequest({ request }) {
         const status = Number(answer.status);
         if (status >= 500) return json({ code: status, msg: 'NetEase upstream request failed' }, 502);
         // Log only status facts for audio diagnostics, never credentials or signed media URLs.
-        if (route === 'song/url/v1') {
+        if (route === 'song/url/v1' || route === 'song/url') {
             const item = Array.isArray(body.data) ? body.data[0] : undefined;
             const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
             console.info('[NetEase audio diagnostic]', JSON.stringify({
-                httpStatus: numeric(status), responseCode: numeric(body.code),
+                endpoint: route, httpStatus: numeric(status), responseCode: numeric(body.code),
                 itemCode: numeric(item?.code), fee: numeric(item?.fee),
                 hasUrl: typeof item?.url === 'string' && item.url.length > 0,
                 preview: Boolean(item?.freeTrialInfo && typeof item.freeTrialInfo === 'object'),
                 anonymousSessionPresent: Boolean(cookie.MUSIC_A),
                 accountSessionPresent: Boolean(cookie.MUSIC_U),
+                bitrate: route === 'song/url' ? numeric(Number(params.br)) : null,
                 quality: ['standard', 'exhigh', 'lossless', 'hires', 'jyeffect', 'vivid', 'jymaster', 'sky'].includes(params.level) ? params.level : 'other',
             }));
         }

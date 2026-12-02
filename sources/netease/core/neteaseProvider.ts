@@ -24,6 +24,7 @@ import { isNeteaseDesktop, neteaseEnv, neteaseError, neteaseTextKey, readNetease
 import { collectNeteaseLoginDiagnostics } from './neteaseLoginDiagnostics';
 import { describeNeteaseLoginFailure, neteaseCheckFailure } from './neteaseLoginFailure';
 import { describeNeteaseFailure, isRefusedNeteaseAnswer, neteaseAnswerError, neteaseNoUrlError } from './neteaseFailure';
+import { resolveGuestAudio } from './guestAudioFallback';
 import { neteaseLocalService } from './neteaseLocalService';
 import { createNeteaseExplore } from './neteaseExplore';
 import { neteaseRaw } from './neteaseRaw';
@@ -557,7 +558,22 @@ export const createNeteaseSource = (): FoliumSourceDef => {
             },
             'playback.audio@1': {
                 async getAudioSource(song, quality) {
-                    const response = await neteaseApi.getSongUrl(toNeteaseId(song.id), mapQuality(quality));
+                    const id = toNeteaseId(song.id);
+                    const level = mapQuality(quality);
+                    const isEdgeOneGuest = () => {
+                        const base = neteaseEnv().web?.apiBase?.replace(/\/$/, '');
+                        return !isNeteaseDesktop() && !readNeteaseCookie()
+                            && (base === '/api/netease' || (typeof location !== 'undefined' && base === location.origin + '/api/netease'));
+                    };
+                    const resolved = isEdgeOneGuest()
+                        ? await resolveGuestAudio(
+                            level,
+                            requested => neteaseApi.getSongUrl(id, requested),
+                            () => neteaseApi.getLegacySongUrl(id),
+                            isEdgeOneGuest,
+                        )
+                        : { answer: await neteaseApi.getSongUrl(id, level), downgraded: false };
+                    const response = resolved.answer;
                     if (isRefusedNeteaseAnswer(response)) throw neteaseAnswerError(response, 'the song URL');
                     const raw = response?.data?.[0];
                     const rawUrl = raw?.url;
@@ -570,7 +586,7 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                     const trackGain = toFiniteNumber(raw?.gain);
                     return {
                         url: String(rawUrl).replace(/^http:/, 'https:'),
-                        quality,
+                        quality: resolved.downgraded ? 'standard' : quality,
                         ...(preview ? { preview } : {}),
                         ...(trackGain === undefined ? {} : { replayGain: { trackGain } }),
                     };
