@@ -1,0 +1,89 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import GridView from '../../library/suites/grid/collection/GridView';
+import { openLoginWindow } from '../../components/login/loginWindowStore';
+import { omni } from '../../services/onlineMusic/omni';
+import { sourceRegistered } from '../../services/onlineMusic/sourceReadiness';
+import type { SongResult, Theme } from '../../types';
+import type { CollectionResource, CollectionResourceSnapshot } from '../../library/core/shared/resource.contract';
+import type { ProviderCollection } from '../../types/onlineMusic';
+import { registerGuestTracks, clearGuestTracks, isGuest } from './access';
+import config from './public-playlists.json';
+
+type Entry = { providerId: string; id: string | number; name: string; coverUrl?: string };
+const entries: Entry[] = config.playlists;
+const noop = () => {};
+const actions = { actions: [], extraActions: [] };
+type Props = {
+    theme: Theme; isDaylight: boolean; isInteractive: boolean;
+    onPlay: (song: SongResult, queue: SongResult[]) => void;
+    onPlayAll: (songs: SongResult[]) => void;
+    onShuffle: (songs: SongResult[]) => void;
+};
+export default function GuestCollection({ theme, isDaylight, isInteractive, onPlay, onPlayAll, onShuffle }: Props) {
+    const [index, setIndex] = useState(0);
+    const [attempt, retry] = useState(0);
+    const entry = entries[index];
+    const [snapshot, setSnapshot] = useState<CollectionResourceSnapshot | null>(null);
+    useEffect(() => {
+        if (!entry) return;
+        let cancelled = false;
+        const key = 'guest:' + entry.providerId + ':' + entry.id;
+        const initial: CollectionResourceSnapshot = {
+            key, kind: 'static', revision: key, status: 'loading', tracks: [], error: null,
+            sync: { status: 'none' }, detail: null, hint: 'urgent', generation: attempt,
+        };
+        setSnapshot(initial);
+        void (async () => {
+            try {
+                await sourceRegistered(entry.providerId);
+                if (cancelled || !isGuest()) return;
+                const collection: ProviderCollection = { ...entry, type: 'playlist' };
+                const detail = await omni.getCollectionDetail(collection);
+                const tracks: SongResult[] = [];
+                let offset = 0;
+                for (let page = 0; page < 100; page++) {
+                    if (cancelled || !isGuest()) return;
+                    const result = await omni.getCollectionTracks(collection, { limit: 100, offset });
+                    tracks.push(...result.items);
+                    if (!result.hasMore) break;
+                    if (result.nextOffset <= offset) throw new Error('Invalid pagination');
+                    offset = result.nextOffset;
+                    if (page === 99) throw new Error('Playlist exceeds limit');
+                }
+                if (cancelled || !isGuest()) return;
+                registerGuestTracks(tracks);
+                setSnapshot({ ...initial, status: 'ready', tracks, tracksWhole: true,
+                    detail: { ...collection, ...detail, isOwned: false, isLiked: false, creator: undefined } });
+            } catch {
+                if (!cancelled) setSnapshot({ ...initial, status: 'error', error: { kind: 'generic', message: '无法加载歌单' } });
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [entry, attempt]);
+    useEffect(() => () => clearGuestTracks(), []);
+    const resource = useMemo<CollectionResource | null>(() => snapshot ? ({
+        key: snapshot.key, kind: 'static', getSnapshot: () => snapshot, subscribe: () => noop,
+        ensure: noop, reload: () => retry(n => n + 1), resumeSync: noop, canReuse: () => false,
+        pause: noop, dispose: noop, removeTracks: async () => {}, removeAt: () => false,
+        replaceTrackAt: () => false, replaceAll: async () => false,
+    }) : null, [snapshot]);
+    const collection = useMemo(() => entry ? { ...entry, source: 'online', type: 'playlist', isOwned: false } : undefined, [entry]);
+    return (
+        <div className="absolute inset-0">
+            {entry && <GridView key={String(entry.providerId) + ':' + entry.id}
+                title={entry.name} collection={collection} mode="tracks" resource={resource}
+                theme={theme} isDaylight={isDaylight} isInteractive={isInteractive}
+                onBack={noop} onDone={noop} hideBackButton
+                onSelectTrack={onPlay} onPlayAll={onPlayAll} onShufflePlayAll={onShuffle}
+                declaredActions={actions} />}
+            <div className="absolute right-6 top-5 z-[80] flex gap-2">
+                {entries.length > 1 && <select aria-label="歌单" value={index} onChange={event => { setSnapshot(null); setIndex(Number(event.target.value)); }}
+                    className="rounded-full px-3 py-2 bg-[var(--bg-color)] text-[var(--text-primary)]">
+                    {entries.map((item, i) => <option key={i} value={i}>{item.name}</option>)}
+                </select>}
+                <button type="button" onClick={event => openLoginWindow(null, event.currentTarget)}
+                    className="rounded-full px-4 py-2 bg-[var(--bg-color)] text-[var(--text-primary)] shadow-lg">登录</button>
+            </div>
+        </div>
+    );
+}

@@ -176,7 +176,7 @@ import { audioBands, audioPower, bass, currentTime, lowMid, lyricCurrentTime, mi
 import { useAppChromeStore } from './stores/useAppChromeStore';
 import { useAppViewStore } from './stores/useAppViewStore';
 import { endLoadingToPlay, selectDisplayCoverUrl, selectDisplayDuration, selectDisplayLyrics, selectDisplayPlayerState, selectDisplaySong, selectIsShowingTail, usePlaybackStore } from './stores/usePlaybackStore';
-import { askForSong, showSong } from './components/app/playback/currentSong';
+import { askForSong, showSong, dropPlaysInFlight } from './components/app/playback/currentSong';
 import { useLibraryStore } from './stores/useLibraryStore';
 import { selectLibraryOccludesPlayer, selectLibraryPlayerBackdrop, useLibraryPlayerOcclusionStore } from './stores/useLibraryPlayerOcclusionStore';
 import { resolveVisualizerBackdropBlur, visualizerBackdropStyle } from './components/app/presentation/playerVisualizerBackdrop';
@@ -191,6 +191,8 @@ import { useVisualizerTunings } from './components/visualizer/useVisualizerTunin
 import { usePlaybackRuntimeRefs } from './components/app/playback/usePlaybackRuntimeRefs';
 import { useElectronWindowChrome } from './hooks/useElectronWindowChrome';
 import { runTransportButtonAction, useTransportCommandRefs } from './components/app/playback/bridges/useTransportCommandRefs';
+import GuestCollection from './extensions/guest/GuestCollection';
+import { useFullAccess, guestFeatureEnabled, clearGuestTracks } from './extensions/guest/access';
 import { useAccountReads } from './hooks/useAccountReads';
 import { useAudioOutputDevice } from './hooks/useAudioOutputDevice';
 import { useThemeQuickEditorContext } from './hooks/useThemeQuickEditorContext';
@@ -807,6 +809,8 @@ export default function App() {
         [activeProviderId],
     );
     useAccountReads();
+    const fullAccess = useFullAccess();
+    const previousFullAccess = useRef(fullAccess);
     const {
         stageStatus,
         setStageStatus,
@@ -950,7 +954,7 @@ export default function App() {
         clearPersistedStagePlaybackCache,
         loadLocalSongs,
         loadFoliaPlaylists,
-        canRestoreSession: windowPlaybackHandoffRestoreStatus === 'none',
+        canRestoreSession: fullAccess && windowPlaybackHandoffRestoreStatus === 'none',
         shouldAutoPlayRef: shouldAutoPlay,
     });
 
@@ -1805,7 +1809,7 @@ export default function App() {
         canUseTransitionPerformance,
     }, lyricSegmentationActions);
     const commandPalette = useCommandPalette({
-        isBlocked: isSettingsModalOpen
+        isBlocked: !fullAccess || isSettingsModalOpen
             || (currentView === 'home' && isSearchOpen)
             || isLyricMatchOpen
             || Boolean(pendingUnavailableReplacement),
@@ -2189,6 +2193,26 @@ export default function App() {
     });
     // 遥控窗口展开的队列：点歌、下一首播放、移到末尾、移除，走浮岛的同一组队列动作。
     useRemoteQueueCommands(wallToolsHost, playQueue, isNowPlayingControlDisabledRef);
+    useEffect(() => {
+        const wasFull = previousFullAccess.current;
+        previousFullAccess.current = fullAccess;
+        if (!guestFeatureEnabled || fullAccess || !wasFull) return;
+        dropPlaysInFlight();
+        clearGuestTracks();
+        shouldAutoPlay.current = false;
+        playbackFade.flush();
+        audioRef.current?.pause();
+        setAudioSrc(null);
+        setCurrentSong(null);
+        setPlayQueue([]);
+        setLyricsStable(null);
+        setDuration(0);
+        setPlayerState(PlayerState.IDLE);
+        usePlaybackStore.getState().setIsFmMode(false);
+        setIsPanelOpen(false);
+        navigateToHome();
+        void persistLastPlaybackCache(null, []);
+    }, [fullAccess, navigateToHome, setAudioSrc, setCurrentSong, setPlayQueue, setLyricsStable, setDuration, setPlayerState, setIsPanelOpen, persistLastPlaybackCache]);
     const homeModel = useHomeModel({
         account: accountController,
         activeProvider,
@@ -2783,11 +2807,13 @@ export default function App() {
                     transition={{ duration: wallHandoff.active || !visualizerAroundWall.hasWallLeft ? 0 : 0.25, ease: 'easeInOut' }}
                 >
                     {currentView === 'home' || currentView === 'player' || wallHandoff.keepsHome || holdsHomeForFlight ? (
-                        <Home
+                        fullAccess ? <Home
                             model={homeModel}
                             isHomeFullyHidden={isHomeFullyHidden && !wallHandoff.keepsHome}
                             isInteractive={shouldShowHomeSurface}
-                        />
+                        /> : <GuestCollection theme={theme} isDaylight={isDaylight} isInteractive={shouldShowHomeSurface}
+                            onPlay={(song, queue) => { void playSong(song, queue, false); }}
+                            onPlayAll={playOnlineQueueFromStart} onShuffle={playOnlineQueueShuffled} />
                     ) : null}
                 </motion.div>
             </div>
@@ -2885,7 +2911,7 @@ export default function App() {
                 playerCapConnectionStatus={playerCapConnectionStatus}
             />
 
-            <AppOverlays model={appOverlaysModel} />
+            <AppOverlays model={fullAccess ? appOverlaysModel : { ...appOverlaysModel, searchOverlay: null, debugOverlay: null, memoryMonitor: null }} />
 
             {/* Folium `app.overlay` stage layers: above the whole app, inert unless a layer opts in. */}
             <FoliumStageLayerSlot
@@ -2917,7 +2943,7 @@ export default function App() {
                 animejs 不进 bootstrap chunk。 */}
             <PonderHost theme={theme} isDaylight={isDaylight} />
 
-            {currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
+            {fullAccess && currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
                 <PlayerPanel model={playerPanelModel} />
             )}
 
@@ -2935,17 +2961,17 @@ export default function App() {
             />
 
             {/* 速记簿：左缘的把手与滑出的抽屉，非模态，三个视图里都在；播放页隐藏 UI 时把手跟着藏起来。 */}
-            <ScratchpadHost
+            {fullAccess && <ScratchpadHost
                 isDaylight={isDaylight}
                 playback={scratchpadPlayback}
                 queue={scratchpadQueue}
                 isHandleHidden={currentView === 'player' && isPlayerChromeHidden}
-            />
+            />}
 
             {/* 胶囊槽位「记下这个时刻」弹出的小框：全局一份，钉在点下的那个按钮上方。 */}
             <SongNotePinHost />
 
-            <CommandPalette
+            {fullAccess && <CommandPalette
                 activeIndex={commandPalette.activeIndex}
                 activePreview={commandPalette.activePreview}
                 activeCommand={commandPalette.activeCommand}
@@ -2972,7 +2998,7 @@ export default function App() {
                 onExecutePinnedCommand={commandPalette.executePinnedCommand}
                 onQueryChange={commandPalette.setQuery}
                 onQueryCommit={commandPalette.commitQuery}
-            />
+            />}
 
             <AppDialogs model={appDialogsModel} />
             {/* 登录窗口挂在最外层：每个资料库界面（网格、Bravais、文本）都用 openLoginWindow 打开同一个窗口。 */}

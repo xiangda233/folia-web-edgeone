@@ -17,3 +17,9 @@ Sensitive requests require same-origin browser Fetch Metadata, or an exact URL o
 ## KuGou preview
 
 VITE_KUGOU_API_BASE=/api/kugou. The pinned SDK runs in lite mode without a listener. The same-origin web transport sends parameters in POST JSON and cookies in the credential header; device identity is returned to the existing browser store. Public search and raster cover relays use fixed target rules, no incoming account credentials, HTTPS and no redirects. The legacy play-info fallback is not enabled on EdgeOne; playback must use authorized SDK responses. Desktop-only VIP renewal is not added. Disable sensitive request logging; test QR sign-in, authorized playback, lyrics, covers and separate browser profiles before public release. No live account probe was available during implementation.
+
+## Guest collection (initial UI integration)
+
+Edit `src/extensions/guest/public-playlists.json` and redeploy. Example entry: `{"providerId":"netease","id":"123456","name":"Actual playlist title"}`. Supported provider IDs: netease, qq, kugou. Use only publicly accessible playlists and authorized playback; no owner credentials. Empty configuration shows only the original login entry. EdgeOne build enables the feature; other builds retain the upstream mode.
+
+This is an initial client-side UI and playback-entry restriction, not server-side authorization. Direct API calls remain governed by existing adapters. Provider login freshness, logout, navigation, queue handling and build require preview testing before production.

@@ -100,6 +100,7 @@ interface GridViewProps {
     onBack: () => void;
     /** 返回按钮：看完了（宿主清会话与布局记录再返回）。 */
     onDone: () => void;
+    hideBackButton?: boolean;
     onSelectTrack?: (track: SongResult, queue: SongResult[]) => void;
     onSelectCollection?: (item: any) => void;
     onAddTrackToQueue?: (track: SongResult) => void;
@@ -254,6 +255,7 @@ export const GridView: React.FC<GridViewProps> = ({
     mode,
     onBack,
     onDone,
+    hideBackButton = false,
     onSelectTrack,
     onSelectCollection,
     onAddTrackToQueue,
@@ -1663,7 +1665,7 @@ export const GridView: React.FC<GridViewProps> = ({
             <ActiveGridMarker />
 
             {/* Back Button */}
-            <button
+            {!hideBackButton && <button
                 // 返回按钮表示看完了（onDone）：宿主清掉浏览会话、让每套 suite 忘掉布局记录（网格的 sessionStorage
                 // 记录经 entry 的 layout.forget），再返回。Escape 与浏览器后退保留（onBack）。P4.5 起不在这里清。
                 onClick={onDone}
@@ -1674,7 +1676,7 @@ export const GridView: React.FC<GridViewProps> = ({
                 }}
             >
                 <ChevronLeft size={20} />
-            </button>
+            </button>}
 
             {(progressiveLoading.backgroundLoading || backgroundLoadError) && (
                 <button

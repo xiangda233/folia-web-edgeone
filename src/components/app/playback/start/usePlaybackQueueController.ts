@@ -1,3 +1,4 @@
+import { canGuestPlay, isGuest } from '../../../../extensions/guest/access';
 import { registerPersonalFmLanding, takePersonalFmLanding } from './personalFmLanding';
 import { usePersonalFmLookahead } from './usePersonalFmLookahead';
 import { usePersonalFmModeStore } from '@/stores/usePersonalFmModeStore';
@@ -533,6 +534,8 @@ export function usePlaybackQueueController({
         // The hook is async, so a later playSong may finish its hook first; this call then drops
         // out instead of replacing the song the user picked last.
         // An automix advance skips the hook (see `isAutomixAdvance`).
+        if (!canGuestPlay(requestedSong) || (isGuest() && isFmCall)) return;
+        if (isGuest()) queue = (queue.length ? queue : [requestedSong]).filter(canGuestPlay);
         const onFmLanding = takePersonalFmLanding(queue);
         const playSongCallId = ++playSongCallIdRef.current;
         // A route that empties the player while this play waits drops it too (`dropPlaysInFlight`), and so
@@ -596,6 +599,7 @@ export function usePlaybackQueueController({
             return;
         }
         const song = allowedSong;
+        if (!canGuestPlay(song)) return;
         // A pause still fading out belongs to the song being replaced. Run it now instead of
         // dropping it: the old song is still sounding and the new one can take seconds to load, so
         // dropping it would leave the old song at full volume under a PAUSED player. The fade node
