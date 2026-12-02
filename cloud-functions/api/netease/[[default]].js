@@ -1,0 +1,112 @@
+import { createRequire } from 'node:module';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
+
+// Route allowlist derived from the pinned Folia provider and raw endpoint contract.
+const routes = new Set('register/anonimous login/qr/key login/qr/create login/qr/check login/status logout user/account user/detail user/playlist playlist/track/all playlist/detail playlist/tracks playlist/create playlist/delete playlist/subscribe playlist/detail/dynamic song/detail song/url/v1 song/copyright/rcmd song/chorus lyric lyric/new cloud/lyric/get cloudsearch search like likelist scrobble/v1 scrobble user/record user/cloud user/cloud/detail album album/sub album/sublist album/new album/detail/dynamic artist/detail artist/album artist/top/song artist/songs personal_fm personal/fm/mode fm_trash recommend/songs recommend/songs/dislike history/recommend/songs history/recommend/songs/detail recommend/category/configs recommend/category/songs recommend/category/set personalized homepage/block/page recommend/resource toplist top/song top/playlist simi/song listen/data/total listen/data/realtime/report listen/data/report listen/data/today/song listen/data/song/play/rank listen/data/year/report summary/annual record/recent/song recent/listen/list user/subcount user/level user/follows user/followeds song/like/check song/wiki/summary comment/music comment/hot artist/desc toplist/detail playlist/name/update playlist/desc/update playlist/tags/update artist/sub follow daily_signin'.split(' '));
+const reserved = /^(cookie|proxy|realip|ip|randomcnip|url|baseurl|domain|headers|request|crypto|e_r|ua|checktoken|timeout|unblock|__proto__|constructor|prototype)$/i;
+const require = createRequire(import.meta.url);
+const pkg = '@neteasecloudmusicapienhanced/api';
+const keyPath = join(tmpdir(), 'xeapi_public_key');
+let keyPending;
+const json = (body, status = 200) => Response.json(body, { status, headers: {
+    'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+} });
+function usableKey() {
+    try { return Boolean(JSON.parse(readFileSync(keyPath, 'utf8')).sk); } catch { return false; }
+}
+async function ensureKey(api, deviceId) {
+    if (usableKey()) return;
+    if (!keyPending) {
+        keyPending = (async () => {
+            const result = await api.register_xeapikey({ deviceId });
+            if (!result?.body?.sk) throw new Error('Key unavailable');
+            writeFileSync(keyPath, JSON.stringify(result.body), { mode: 0o600 });
+        })().finally(() => { keyPending = undefined; });
+    }
+    await keyPending;
+}
+function parseCookie(value) {
+    const cookie = {};
+    for (const entry of value.split(';')) {
+        const i = entry.indexOf('=');
+        const name = entry.slice(0, i).trim();
+        if (i > 0 && /^[a-zA-Z0-9_.-]+$/.test(name) && !['__proto__', 'constructor', 'prototype'].includes(name)
+            && !/^(path|domain|expires|max-age|samesite)$/i.test(name)) cookie[name] = entry.slice(i + 1).trim();
+    }
+    return cookie;
+}
+export async function onRequest({ request }) {
+    const url = new URL(request.url);
+    const origin = request.headers.get('origin');
+    if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site') return json({ code: 403, msg: 'Forbidden origin' }, 403);
+    const prefix = '/api/netease/';
+    if (!url.pathname.startsWith(prefix)) return json({ code: 404, msg: 'Not Found', data: null }, 404);
+    const route = url.pathname.slice(prefix.length);
+    if (!route) return json({ code: 200, service: 'NetEase API', stage: 'edgeone-netease-v1' });
+    if (!routes.has(route)) return json({ code: 404, msg: 'Not Found', data: null }, 404);
+    if (!['GET', 'POST'].includes(request.method)) return json({ code: 405, msg: 'Method not allowed' }, 405);
+    const credential = request.headers.get('X-Folia-Music-Cookie') || '';
+    if (url.searchParams.has('cookie') || (request.method === 'GET' && (credential || route.startsWith('login/') || !['cloudsearch', 'search', 'lyric', 'lyric/new', 'song/detail', 'register/anonimous'].includes(route)))) {
+        return json({ code: 400, msg: 'Use POST and credential header' }, 400);
+    }
+    try {
+        const params = Object.create(null);
+        let entries = [...url.searchParams];
+        if (request.method === 'POST') {
+            const raw = await request.text();
+            if (raw.length > 65536 || credential.length > 16384) return json({ code: 413, msg: 'Request too large' }, 413);
+            let body;
+            try { body = JSON.parse(raw); } catch { return json({ code: 400, msg: 'Invalid JSON' }, 400); }
+            if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ code: 400, msg: 'Invalid parameters' }, 400);
+            entries = entries.concat(Object.entries(body));
+        }
+        for (const [name, value] of entries) {
+            if (reserved.test(name)) continue;
+            if (typeof value !== 'string') return json({ code: 400, msg: 'Invalid parameter type' }, 400);
+            if (['id', 'uid', 'year'].includes(name) && ['album', 'artist/album', 'user/detail', 'user/follows', 'user/followeds', 'summary/annual', 'comment/music', 'comment/hot', 'follow'].includes(route) && !/^\d{1,20}$/.test(value)) return json({ code: 400, msg: 'Invalid identifier' }, 400);
+            params[name] = value;
+        }
+        let cookie;
+        try { cookie = parseCookie(decodeURIComponent(credential)); } catch { return json({ code: 400, msg: 'Invalid credential encoding' }, 400); }
+        cookie.deviceId ||= randomBytes(20).toString('hex').toUpperCase();
+        params.cookie = cookie;
+        params.timeout = 12000;
+        const loaded = await import('@neteasecloudmusicapienhanced/api');
+        const api = loaded.default ?? loaded;
+        const name = route.replaceAll('/', '_');
+        if (!Object.hasOwn(api, name) || typeof api[name] !== 'function') return json({ code: 404, msg: 'Not Found', data: null }, 404);
+        // Each invocation gets a fresh request closure, avoiding shared upstream account-derived XEAPI session state.
+        const requestPath = require.resolve(pkg + '/util/request.js');
+        delete require.cache[requestPath];
+        const upstreamRequest = require(requestPath);
+        const module = require(pkg + '/module/' + name + '.js');
+        const call = async (uri, data, options = {}) => {
+            if (options.crypto === 'xeapi') await ensureKey(api, cookie.deviceId);
+            return upstreamRequest(uri, data, { ...options, timeout: 12000, randomCNIP: false, realIP: '', ip: '' });
+        };
+        let answer;
+        try {
+            if (route === 'login/qr/check') {
+                const result = await call('/api/login/qrcode/client/login', { key: params.key, type: 3 }, require(pkg + '/util/option.js')(params));
+                answer = { status: 200, body: { ...result.body, ...(Number(result.body?.code) === 803 ? { cookie: result.cookie.join(';') } : {}) } };
+            } else {
+                answer = await module(params, call);
+            }
+        } catch (error) {
+            if (!error || !Object.hasOwn(error, 'body')) return json({ code: 502, msg: 'NetEase upstream request failed' }, 502);
+            answer = error;
+        }
+        const body = answer?.body;
+        if (!body || typeof body !== 'object' || Buffer.isBuffer(body)) return json({ code: 502, msg: 'Invalid upstream response' }, 502);
+        const status = Number(answer.status);
+        if (status >= 500) return json({ code: status, msg: 'NetEase upstream request failed' }, 502);
+        const safe = { ...body };
+        if (route !== 'register/anonimous' && !(route === 'login/qr/check' && Number(body.code) === 803)) delete safe.cookie;
+        return json(safe, Number.isInteger(status) && status >= 200 && status <= 499 && ![204, 205, 304].includes(status) ? status : 200);
+    } catch {
+        return json({ code: 502, msg: 'NetEase adapter failed' }, 502);
+    }
+}

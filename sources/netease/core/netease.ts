@@ -318,7 +318,18 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
         }
     }
 
-    if (cookieToUse) {
+    const edgeoneSameOrigin = !isNeteaseDesktop() && (base === '/api/netease' || (typeof location !== 'undefined' && base === location.origin + '/api/netease'));
+    let edgeoneOptions: RequestInit = {};
+    if (edgeoneSameOrigin) {
+        const parsed = new URL(finalUrl, location.origin);
+        const explicitCookie = parsed.searchParams.get('cookie');
+        parsed.searchParams.delete('cookie');
+        const headers = new Headers(defaultOptions.headers);
+        headers.set('Content-Type', 'application/json');
+        if (explicitCookie || cookieToUse) headers.set('X-Folia-Music-Cookie', encodeURIComponent(explicitCookie || cookieToUse || ''));
+        edgeoneOptions = { method: 'POST', headers, body: JSON.stringify(Object.fromEntries(parsed.searchParams)), credentials: 'omit' };
+        finalUrl = parsed.pathname;
+    } else if (cookieToUse) {
     // Append cookie to URL
         const sep = finalUrl.includes('?') ? '&' : '?';
         finalUrl = `${finalUrl}${sep}cookie=${encodeURIComponent(cookieToUse)}`;
@@ -328,7 +339,7 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
     const send = async (signal?: AbortSignal) => {
         let res: Response;
         try {
-            res = await fetch(finalUrl, { ...defaultOptions, credentials: 'include', ...(signal ? { signal: eitherSignal(options.signal, signal) } : {}) });
+            res = await fetch(finalUrl, { ...defaultOptions, credentials: 'include', ...edgeoneOptions, ...(signal ? { signal: eitherSignal(options.signal, signal) } : {}) });
         } catch (error) {
             // The API itself could not be reached (the local backend has exited, a remote API is down): not a
             // failure of NetEase's. The error names the route, keeps the fetch's own error as its cause, and
