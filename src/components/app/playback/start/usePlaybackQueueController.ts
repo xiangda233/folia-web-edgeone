@@ -1201,7 +1201,7 @@ export function usePlaybackQueueController({
         userId,
     ]);
 
-    const playOnlineQueueFromStart = useCallback((songs: SongResult[], options?: PlaybackNavigationOptions) => {
+    const playOnlineQueueFromStart = useCallback((songs: SongResult[]) => {
         const retainedSongs = getPlayableOnlineQueue(songs);
         const firstPlayableSong = retainedSongs.find(isQueueSongPlayable);
         if (!firstPlayableSong) {
@@ -1209,17 +1209,17 @@ export function usePlaybackQueueController({
             return;
         }
 
-        void playSong(firstPlayableSong, retainedSongs, false, options);
+        void playSong(firstPlayableSong, retainedSongs, false);
     }, [getPlayableOnlineQueue, playSong, setStatusMsg, t]);
 
     // 随机播放（合集、歌手热门的「随机播放」）：整批打乱后再从头播，第一首也是随机的。「一轮不重复」开着时按轮洗
     // （同一批歌接着上一轮，没听过的在前），并记下这一轮。
-    const playOnlineQueueShuffled = useCallback((songs: SongResult[], options?: PlaybackNavigationOptions) => {
+    const playOnlineQueueShuffled = useCallback((songs: SongResult[]) => {
         const retainedSongs = getPlayableOnlineQueue(songs);
         const shuffledSongs = useAudioSettingsStore.getState().shuffleRoundNoRepeat
             ? shuffleQueueInRounds(retainedSongs, null)
             : shuffledCopy(retainedSongs);
-        playOnlineQueueFromStart(shuffledSongs, options);
+        playOnlineQueueFromStart(shuffledSongs);
     }, [getPlayableOnlineQueue, playOnlineQueueFromStart]);
 
     // 「插进队列播放」（速记簿的行、搜索结果的播放）：已在队列里的直接播，位置不动；不在的照设置里「加入播放队列」

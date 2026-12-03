@@ -8,12 +8,14 @@ import { getPlaybackSongKey } from '../utils/appPlaybackGuards';
 export function useRandomVisualizerMode({
     currentSong,
     enabled,
+    rollOnFirstSong = false,
     visualizerMode,
     modes,
     setVisualizerMode,
 }: {
     currentSong: SongResult | null;
     enabled: boolean;
+    rollOnFirstSong?: boolean;
     visualizerMode: VisualizerMode;
     modes: readonly VisualizerMode[];
     setVisualizerMode: (mode: VisualizerMode, options?: SetVisualizerModeOptions) => void;
@@ -28,7 +30,8 @@ export function useRandomVisualizerMode({
             pendingChoiceRef.current = null;
             return;
         }
-        const songChanged = songId !== null && observedSongIdRef.current !== null && observedSongIdRef.current !== songId;
+        const songChanged = songId !== null && observedSongIdRef.current !== songId
+            && (observedSongIdRef.current !== null || rollOnFirstSong);
         if (songId !== null) observedSongIdRef.current = songId;
 
         // Keep one choice for the whole song. Enabling random or editing its pool only replaces a
@@ -46,5 +49,5 @@ export function useRandomVisualizerMode({
         if (nextMode !== visualizerMode) {
             setVisualizerMode(nextMode, { notify: false, preserveRandom: true });
         }
-    }, [currentSong, enabled, modes, setVisualizerMode, visualizerMode]);
+    }, [currentSong, enabled, modes, rollOnFirstSong, setVisualizerMode, visualizerMode]);
 }

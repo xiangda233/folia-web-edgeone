@@ -14,8 +14,20 @@ import { resolveSmartBeatSettings, type SmartBeatPatch } from '../services/beatF
 import { parseVisualizerFrameRate, VISUALIZER_FRAME_RATE_STORAGE_KEY } from '../utils/frameRateLimiter';
 import { DEFAULT_LYRIC_RENDER_QUALITY, LYRIC_RENDER_QUALITY_STORAGE_KEY, normalizeLyricRenderQuality } from '../utils/lyricRenderQuality';
 
-import { getStoredString } from './storagePrimitives';
+import { getStoredString, readStoredString } from './storagePrimitives';
 import { normalizeRandomVisualizerModes } from '../utils/randomVisualizerModes';
+
+export const usesGuestRandomLyricDefault = (): boolean => (
+    import.meta.env.VITE_FOLIA_GUEST_MODE === 'true'
+    && typeof window !== 'undefined' && !(window as Window & { electron?: unknown }).electron
+);
+
+/** Honor an explicit random toggle first, then a legacy fixed style, before applying the guest default. */
+export const readStoredRandomVisualizerModePerSong = (): boolean => {
+    const saved = readStoredString('random_visualizer_mode_per_song');
+    if (saved !== null) return saved === 'true';
+    return usesGuestRandomLyricDefault() && readStoredString('visualizer_mode') === null;
+};
 
 export const RANDOM_VISUALIZER_MODES_STORAGE_KEY = 'random_visualizer_modes';
 

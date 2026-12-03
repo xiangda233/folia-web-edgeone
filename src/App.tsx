@@ -542,6 +542,7 @@ export default function App() {
     useRandomVisualizerMode({
         currentSong,
         enabled: randomVisualizerModePerSong,
+        rollOnFirstSong: guestFeatureEnabled,
         modes: randomVisualizerModes,
         visualizerMode,
         setVisualizerMode: handleSetVisualizerMode,
@@ -1053,12 +1054,6 @@ export default function App() {
         getDisplaySong,
         endHeldTransition,
     });
-    const guestArrivalShuffleStarted = useRef(false);
-    const startGuestArrivalShuffle = useCallback((tracks: SongResult[]) => {
-        if (guestArrivalShuffleStarted.current) return;
-        guestArrivalShuffleStarted.current = true;
-        playOnlineQueueShuffled(tracks, { shouldNavigateToPlayer: false });
-    }, [playOnlineQueueShuffled]);
     const handleSearchResultArtistOpen = useCallback(async (
         track: UnifiedSong,
         artistName: string,
@@ -2820,7 +2815,6 @@ export default function App() {
                         /> : <GuestCollection theme={theme} isDaylight={isDaylight} isInteractive={shouldShowHomeSurface}
                             onPlay={(song, queue) => { void playSong(song, queue, false); }}
                             onPlayAll={playOnlineQueueFromStart} onShuffle={playOnlineQueueShuffled}
-                            onArrivalShuffle={startGuestArrivalShuffle}
                             onToggle={togglePlay} onEnterPlayer={navigateToPlayer} />
                     ) : null}
                 </motion.div>

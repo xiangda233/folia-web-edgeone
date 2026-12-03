@@ -21,7 +21,7 @@ import { useRandomVisualizerMode } from '@/hooks/useRandomVisualizerMode';
 import { useVisualizerSettingsStore } from '@/stores/useVisualizerSettingsStore';
 import { collectVisualizerTunings } from '@/components/visualizer/tuningRegistry';
 import { BUILTIN_VISUALIZER_MODES } from '@/types/visualizerModes';
-import { readStoredRandomVisualizerModes, RANDOM_VISUALIZER_MODES_STORAGE_KEY } from '@/stores/visualizerSettingsPersistence';
+import { readStoredRandomVisualizerModePerSong, readStoredRandomVisualizerModes, RANDOM_VISUALIZER_MODES_STORAGE_KEY } from '@/stores/visualizerSettingsPersistence';
 import type { SongResult } from '@/types';
 import { buildCurrentConfig, applyImportedConfig, planConfigImport, type ConfigThemeControls } from '@/components/modal/settings/pages/storage/visualConfigTransfer';
 import { compressConfig, decompressConfig } from '@/utils/appearanceCodec';
@@ -46,19 +46,19 @@ const song = (id: number, providerId: 'netease' | 'qq' = 'netease') => ({
     id, sourceRef: { kind: 'online', providerId, mediaId: String(id) },
 }) as SongResult;
 
-const Harness = ({ currentSong }: { currentSong: SongResult | null }) => {
+const Harness = ({ currentSong, rollOnFirstSong }: { currentSong: SongResult | null; rollOnFirstSong: boolean }) => {
     const mode = useVisualizerSettingsStore(value => value.visualizerMode);
     const enabled = useVisualizerSettingsStore(value => value.randomVisualizerModePerSong);
     const modes = useVisualizerSettingsStore(value => value.randomVisualizerModes);
-    useRandomVisualizerMode({ currentSong, enabled, modes, visualizerMode: mode, setVisualizerMode: state().handleSetVisualizerMode });
+    useRandomVisualizerMode({ currentSong, enabled, modes, rollOnFirstSong, visualizerMode: mode, setVisualizerMode: state().handleSetVisualizerMode });
     return null;
 };
 
 describe('per-song random lyric styles', () => {
     let root: Root;
     let host: HTMLDivElement;
-    const show = async (currentSong: SongResult | null) => {
-        await act(async () => root.render(React.createElement(React.StrictMode, null, React.createElement(Harness, { currentSong }))));
+    const show = async (currentSong: SongResult | null, rollOnFirstSong = false) => {
+        await act(async () => root.render(React.createElement(React.StrictMode, null, React.createElement(Harness, { currentSong, rollOnFirstSong }))));
     };
 
     beforeEach(() => {
@@ -74,6 +74,33 @@ describe('per-song random lyric styles', () => {
         await act(async () => root.unmount());
         host.remove();
         vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+    });
+
+    it('defaults guest web to random without persisting a roll as a fixed choice', async () => {
+        vi.stubEnv('VITE_FOLIA_GUEST_MODE', 'true');
+        expect(readStoredRandomVisualizerModePerSong()).toBe(true);
+        useVisualizerSettingsStore.setState({ randomVisualizerModePerSong: true, visualizerMode: 'classic' });
+        state().handleSetRandomVisualizerModes(['classic', 'sonnet']);
+        await show(null, true);
+        await show(song(1), true);
+        expect(state().visualizerMode).toBe('sonnet');
+        expect(localStorage.getItem('visualizer_mode')).toBeNull();
+        expect(readStoredRandomVisualizerModePerSong()).toBe(true);
+
+        state().handleSetVisualizerMode('classic', { notify: false });
+        expect(localStorage.getItem('visualizer_mode')).toBe('classic');
+        expect(readStoredRandomVisualizerModePerSong()).toBe(false);
+        await show(song(2), true);
+        expect(state().visualizerMode).toBe('classic');
+    });
+
+    it('preserves a saved guest style unless random was explicitly enabled', () => {
+        vi.stubEnv('VITE_FOLIA_GUEST_MODE', 'true');
+        localStorage.setItem('visualizer_mode', 'sonnet');
+        expect(readStoredRandomVisualizerModePerSong()).toBe(false);
+        localStorage.setItem('random_visualizer_mode_per_song', 'true');
+        expect(readStoredRandomVisualizerModePerSong()).toBe(true);
     });
 
     it('draws once per changed song, including equal ids from different providers', async () => {

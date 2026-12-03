@@ -27,7 +27,7 @@ import i18n from '../i18n/config';
 import { setStatusMessage } from './useStatusMessageStore';
 import { SMART_BEAT_STORAGE_KEY, type SmartBeatPatch, VISUALIZER_OPACITY_STORAGE_KEY, readStoredBackgroundOpacity, readStoredLyricRenderQuality, readStoredSmartBeatSettings, resolveSmartBeatSettings, readStoredTuning, readStoredVisualizerBackgroundMode, readStoredVisualizerFrameRate, readStoredVisualizerMode, readStoredVisualizerOpacity, toStoredSmartBeat, writeStoredTuning } from './visualizerSettingsPersistence';
 import { getStoredBoolean, setStoredBoolean, setStoredString } from './storagePrimitives';
-import { RANDOM_VISUALIZER_MODES_STORAGE_KEY, readStoredRandomVisualizerModes } from './visualizerSettingsPersistence';
+import { RANDOM_VISUALIZER_MODES_STORAGE_KEY, readStoredRandomVisualizerModePerSong, readStoredRandomVisualizerModes, usesGuestRandomLyricDefault } from './visualizerSettingsPersistence';
 import { normalizeRandomVisualizerModes, type RandomVisualizerMode } from '../utils/randomVisualizerModes';
 
 export type SetVisualizerModeOptions = { notify?: boolean; preserveRandom?: boolean };
@@ -122,7 +122,7 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
     visualizerFrameRate: readStoredVisualizerFrameRate(),
     lyricRenderQuality: readStoredLyricRenderQuality(),
     visualizerMode: readStoredVisualizerMode(),
-    randomVisualizerModePerSong: getStoredBoolean('random_visualizer_mode_per_song', false),
+    randomVisualizerModePerSong: readStoredRandomVisualizerModePerSong(),
     randomVisualizerModes: readStoredRandomVisualizerModes(),
     glowBlurQuantize: readStoredGlowBlurQuantize(),
     smartBeat: readStoredSmartBeatSettings(),
@@ -187,7 +187,8 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
         set({ lyricRenderQuality: next });
     },
     handleSetVisualizerMode: (mode, options) => {
-        if (typeof window !== 'undefined') {
+        // An automatic roll in guest web mode is not an explicit choice of a fixed style.
+        if (typeof window !== 'undefined' && !(options?.preserveRandom && usesGuestRandomLyricDefault())) {
             localStorage.setItem('visualizer_mode', mode);
         }
         if (!options?.preserveRandom && get().randomVisualizerModePerSong) {

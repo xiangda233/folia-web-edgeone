@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import BravaisCollection from '../../library/suites/bravais/BravaisCollection';
 import LibrarySuiteStageSlot from '../../library/app/LibrarySuiteStageSlot';
@@ -28,11 +27,10 @@ type Props = {
     onPlay: (song: SongResult, queue: SongResult[]) => void;
     onPlayAll: (songs: SongResult[]) => void;
     onShuffle: (songs: SongResult[]) => void;
-    onArrivalShuffle: (songs: SongResult[]) => void;
     onToggle: () => void;
     onEnterPlayer: () => void;
 };
-export default function GuestCollection({ theme, isDaylight, isInteractive, onPlay, onPlayAll, onShuffle, onArrivalShuffle, onToggle, onEnterPlayer }: Props) {
+export default function GuestCollection({ theme, isDaylight, isInteractive, onPlay, onPlayAll, onShuffle, onToggle, onEnterPlayer }: Props) {
     const { t } = useTranslation();
     const [index, setIndex] = useState(0);
     const [attempt, retry] = useState(0);
@@ -75,12 +73,6 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
         return () => { cancelled = true; };
     }, [entry, attempt]);
 
-    const readyTracks = snapshot?.status === 'ready' ? snapshot.tracks : null;
-
-    useEffect(() => {
-        if (isInteractive && readyTracks?.length) onArrivalShuffle([...readyTracks]);
-    }, [isInteractive, onArrivalShuffle, readyTracks]);
-
     const resource = useMemo<CollectionResource | null>(() => snapshot ? ({
         key: snapshot.key, kind: 'static', getSnapshot: () => snapshot, subscribe: () => noop,
         ensure: noop, reload: () => retry(n => n + 1), resumeSync: noop, canReuse: () => false,
@@ -112,11 +104,6 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
                     className="min-h-11 max-w-full rounded-full bg-[var(--bg-color)] px-3 py-2">
                     {entries.map((item, i) => <option key={i} value={i}>{item.name}</option>)}
                 </select>}
-                <button type="button" disabled={!readyTracks?.length} onClick={() => { if (readyTracks?.length) onShuffle([...readyTracks]); }}
-                    className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--text-primary)] px-3 py-2 text-sm text-[var(--bg-color)] disabled:opacity-50">
-                    <Shuffle size={16} aria-hidden="true" />
-                    {t('playlist.shufflePlay')}
-                </button>
                 <GuestSubtitleSettings />
                 <button type="button" onClick={event => openLoginWindow(null, event.currentTarget)}
                     className="min-h-11 whitespace-nowrap rounded-full border border-current/20 px-3 py-2 text-sm">{t('home.login')}</button>
