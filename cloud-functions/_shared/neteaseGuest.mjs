@@ -1,11 +1,17 @@
 // Public, read-only NetEase audio. No caller credentials or unlocking options reach the native API.
 export class NeteaseGuestError extends Error {
-    constructor(stage, cause) {
+    constructor(stage, cause, reason = 'upstream-request') {
         super(stage, { cause });
         this.stage = stage;
+        this.reason = reason;
+        const status = cause?.status ?? cause?.response?.status;
+        const code = cause?.body?.code;
+        this.upstreamStatus = typeof status === 'number' && Number.isFinite(status) ? status : null;
+        this.upstreamCode = typeof code === 'number' && Number.isFinite(code) ? code : null;
     }
 }
 
+/** @param {{ api: any, playlistIds: string[], prepareAudio?: () => Promise<string>, now?: () => number }} options */
 export function createNeteaseGuest({ api, playlistIds, prepareAudio, now = Date.now }) {
     const allowedLists = new Set(playlistIds);
     let cached;
@@ -17,11 +23,17 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, now = Date.
             for (const id of allowedLists) {
                 const result = await api.playlist_detail({ id, n: 100000, cookie: {}, timeout: 10000 });
                 const list = result?.body?.playlist;
-                if (result?.body?.code !== 200 || !Array.isArray(list?.trackIds)) throw new Error('Playlist unavailable');
-                if (typeof list.trackCount === 'number' && list.trackIds.length !== list.trackCount) throw new Error('Incomplete playlist');
+                if (result?.body?.code !== 200 || !Array.isArray(list?.trackIds)) {
+                    throw new NeteaseGuestError('guest-playlist-snapshot', result, 'playlist-unavailable');
+                }
+                if (typeof list.trackCount === 'number' && list.trackIds.length !== list.trackCount) {
+                    throw new NeteaseGuestError('guest-playlist-snapshot', undefined, 'incomplete-playlist');
+                }
                 for (const item of list.trackIds) {
                     const song = String(item.id);
-                    if (!/^\d{1,20}$/.test(song)) throw new Error('Invalid song identifier');
+                    if (!/^\d{1,20}$/.test(song)) {
+                        throw new NeteaseGuestError('guest-playlist-snapshot', undefined, 'invalid-song-identifier');
+                    }
                     ids.add(song);
                 }
             }
@@ -46,6 +58,7 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, now = Date.
         try {
             allowedSongs = await snapshot();
         } catch (error) {
+            if (error instanceof NeteaseGuestError) throw error;
             throw new NeteaseGuestError('guest-playlist-snapshot', error);
         }
         if (!allowedSongs.has(params.id)) return { status: 403, body: { code: 403, msg: 'Song not allowed' } };
@@ -61,7 +74,15 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, now = Date.
                 throw new NeteaseGuestError('guest-key-init', error);
             }
         }
-        // No arbitrary caller parameters or unlocking options.
-        return api.song_url_v1(options);
+        // Some cloud egress paths receive an empty 404 from XEAPI. Ask the regular standard-quality
+        // endpoint only for that response; preserve usable previews and explicit upstream denials.
+        const answer = await api.song_url_v1(options);
+        const item = answer?.body?.data?.[0];
+        if (Number(answer?.status) !== 200 || Number(answer?.body?.code) !== 200
+            || Number(item?.code) !== 404 || item?.url) return answer;
+        return api.song_url({
+            id: params.id, br: 128000, https: true, unblock: false,
+            cookie: options.cookie, timeout: 10000,
+        });
     };
 }

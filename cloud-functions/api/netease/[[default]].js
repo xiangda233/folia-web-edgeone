@@ -120,8 +120,13 @@ export async function onRequest({ request }) {
                 const stage = error instanceof NeteaseGuestError ? error.stage
                     : error instanceof Error && error.message === 'xeapi public key is missing' ? 'guest-key-missing'
                     : 'guest-native-request';
-                console.warn('[NetEase guest] ' + stage);
-                return json({ code: 502, msg: 'NetEase guest request failed', stage }, 502);
+                const diagnostic = error instanceof NeteaseGuestError ? {
+                    reason: error.reason,
+                    upstreamStatus: error.upstreamStatus,
+                    upstreamCode: error.upstreamCode,
+                } : {};
+                console.warn('[NetEase guest]', JSON.stringify({ stage, ...diagnostic }));
+                return json({ code: 502, msg: 'NetEase guest request failed', stage, ...diagnostic }, 502);
             }
             if (!result?.body || typeof result.body !== 'object') return json({ code: 502, msg: 'Invalid upstream response' }, 502);
             const safe = { ...result.body };
