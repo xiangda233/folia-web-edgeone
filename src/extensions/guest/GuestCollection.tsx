@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Shuffle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import BravaisCollection from '../../library/suites/bravais/BravaisCollection';
 import LibrarySuiteStageSlot from '../../library/app/LibrarySuiteStageSlot';
 import { resolveLibraryStage } from '../../library/registry';
@@ -14,6 +16,7 @@ import type { CollectionResource, CollectionResourceSnapshot } from '../../libra
 import type { ProviderCollection } from '../../types/onlineMusic';
 import { registerGuestTracks, isGuest } from './access';
 import config from './public-playlists.json';
+import GuestSubtitleSettings from './GuestSubtitleSettings';
 
 type Entry = { providerId: string; id: string | number; name: string; coverUrl?: string };
 const entries: Entry[] = config.playlists;
@@ -25,10 +28,12 @@ type Props = {
     onPlay: (song: SongResult, queue: SongResult[]) => void;
     onPlayAll: (songs: SongResult[]) => void;
     onShuffle: (songs: SongResult[]) => void;
+    onArrivalShuffle: (songs: SongResult[]) => void;
     onToggle: () => void;
     onEnterPlayer: () => void;
 };
-export default function GuestCollection({ theme, isDaylight, isInteractive, onPlay, onPlayAll, onShuffle, onToggle, onEnterPlayer }: Props) {
+export default function GuestCollection({ theme, isDaylight, isInteractive, onPlay, onPlayAll, onShuffle, onArrivalShuffle, onToggle, onEnterPlayer }: Props) {
+    const { t } = useTranslation();
     const [index, setIndex] = useState(0);
     const [attempt, retry] = useState(0);
     const entry = entries[index];
@@ -70,6 +75,12 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
         return () => { cancelled = true; };
     }, [entry, attempt]);
 
+    const readyTracks = snapshot?.status === 'ready' ? snapshot.tracks : null;
+
+    useEffect(() => {
+        if (isInteractive && readyTracks?.length) onArrivalShuffle([...readyTracks]);
+    }, [isInteractive, onArrivalShuffle, readyTracks]);
+
     const resource = useMemo<CollectionResource | null>(() => snapshot ? ({
         key: snapshot.key, kind: 'static', getSnapshot: () => snapshot, subscribe: () => noop,
         ensure: noop, reload: () => retry(n => n + 1), resumeSync: noop, canReuse: () => false,
@@ -91,24 +102,36 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
         enqueueTrack: noop, enqueueAll: noop, togglePlayback: onToggle,
     }), [onPlay, onPlayAll, onShuffle, onToggle]);
     return (
-        <div className="absolute inset-0">
-            {collection && <React.Suspense fallback={null}>
-                <LibrarySuiteStageSlot stage={stage} theme={theme} isDaylight={isDaylight}
-                    isInteractive={isInteractive} navigation={navigation}
-                    onTogglePlayback={onToggle} onEnterPlaybackView={onEnterPlayer} />
-                <BravaisCollection key={collectionKey(collection)} collection={collection}
-                    resource={resource} playback={playback} mutations={null} localSongs={[]}
-                    theme={theme} isDaylight={isDaylight} isInteractive={isInteractive}
-                    onBack={noop} onDone={noop} onOpenAlbum={noop} onOpenArtist={noop}
-                    declaredActions={actions} />
-            </React.Suspense>}
-            <div className="absolute right-6 top-5 z-[80] flex gap-2">
+        <div className="absolute inset-0 flex flex-col">
+            <div
+                data-guest-toolbar=""
+                inert={!isInteractive}
+                className="relative z-10 flex shrink-0 flex-wrap items-center justify-center gap-2 bg-[var(--bg-color)] px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-[var(--text-primary)] sm:justify-end sm:px-6 [@media(pointer:coarse)]:pr-20"
+            >
                 {entries.length > 1 && <select aria-label="歌单" value={index} onChange={event => { setSnapshot(null); setIndex(Number(event.target.value)); }}
-                    className="rounded-full px-3 py-2 bg-[var(--bg-color)] text-[var(--text-primary)]">
+                    className="min-h-11 max-w-full rounded-full bg-[var(--bg-color)] px-3 py-2">
                     {entries.map((item, i) => <option key={i} value={i}>{item.name}</option>)}
                 </select>}
+                <button type="button" disabled={!readyTracks?.length} onClick={() => { if (readyTracks?.length) onShuffle([...readyTracks]); }}
+                    className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--text-primary)] px-3 py-2 text-sm text-[var(--bg-color)] disabled:opacity-50">
+                    <Shuffle size={16} aria-hidden="true" />
+                    {t('playlist.shufflePlay')}
+                </button>
+                <GuestSubtitleSettings />
                 <button type="button" onClick={event => openLoginWindow(null, event.currentTarget)}
-                    className="rounded-full px-4 py-2 bg-[var(--bg-color)] text-[var(--text-primary)] shadow-lg">登录</button>
+                    className="min-h-11 whitespace-nowrap rounded-full border border-current/20 px-3 py-2 text-sm">{t('home.login')}</button>
+            </div>
+            <div className="relative min-h-0 flex-1 [contain:layout]" data-guest-stage="">
+                {collection && <React.Suspense fallback={null}>
+                    <LibrarySuiteStageSlot stage={stage} theme={theme} isDaylight={isDaylight}
+                        isInteractive={isInteractive} navigation={navigation}
+                        onTogglePlayback={onToggle} onEnterPlaybackView={onEnterPlayer} />
+                    <BravaisCollection key={collectionKey(collection)} collection={collection}
+                        resource={resource} playback={playback} mutations={null} localSongs={[]}
+                        theme={theme} isDaylight={isDaylight} isInteractive={isInteractive}
+                        onBack={noop} onDone={noop} onOpenAlbum={noop} onOpenArtist={noop}
+                        declaredActions={actions} />
+                </React.Suspense>}
             </div>
         </div>
     );

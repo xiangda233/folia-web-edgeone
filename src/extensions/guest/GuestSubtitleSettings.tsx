@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSettingsModalStore } from '../../stores/useSettingsModalStore';
 import { useFullAccess } from './access';
 
-// Keep subtitle tuning reachable from every guest view through the existing settings window.
+// Reuse the saved subtitle options from the guest toolbar.
 export default function GuestSubtitleSettings() {
     const { t } = useTranslation();
     const fullAccess = useFullAccess();
@@ -17,7 +17,7 @@ export default function GuestSubtitleSettings() {
         <button
             type="button"
             onClick={() => openSettings('options', 'visualizer', 'subtitle')}
-            className="fixed bottom-6 right-6 z-[80] inline-flex items-center gap-2 rounded-full bg-[var(--bg-color)] px-4 py-2 text-[var(--text-primary)] shadow-lg"
+            className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-current/20 px-3 py-2 text-sm"
         >
             <Captions size={18} aria-hidden="true" />
             {t('options.previewSubtitleHotspot')}

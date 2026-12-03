@@ -13,7 +13,6 @@ import { useBottomLayoutTracking } from '../../../hooks/useBottomLayoutTracking'
 import { useNowPlayingCardLayoutStore } from './now-playing-toast/nowPlayingCardLayoutStore';
 import { useTrackEndCountdownStore, withTrackEndCountdown } from './now-playing-toast/trackEndCountdownStore';
 import { useTransitionBorderCue } from './now-playing-toast/useTransitionBorderCue';
-import GuestSubtitleSettings from '../../../extensions/guest/GuestSubtitleSettings';
 
 // Centralized app-level overlay renderer so App.tsx does not mount leaf overlays directly.
 type AppOverlaysProps = {
@@ -55,7 +54,6 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
 
     return (
         <>
-            <GuestSubtitleSettings />
             {searchOverlay && <SearchWorkspace {...searchOverlay} />}
 
             {debugOverlay && <DevDebugOverlay {...debugOverlay} />}
