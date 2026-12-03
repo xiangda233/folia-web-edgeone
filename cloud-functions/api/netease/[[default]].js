@@ -12,6 +12,9 @@ const routes = new Set('register/anonimous login/qr/key login/qr/create login/qr
 const reserved = /^(cookie|proxy|realip|ip|randomcnip|url|baseurl|domain|headers|request|crypto|e_r|ua|checktoken|timeout|unblock|__proto__|constructor|prototype)$/i;
 const require = createRequire(import.meta.url);
 const pkg = '@neteasecloudmusicapienhanced/api';
+// Audio licensing answers differ by client region: host the upstream call as a mainland client so
+// catalogue playback stays available from overseas cloud regions. Server-owned, never caller input.
+const realIP = /^(\d{1,3}\.){3}\d{1,3}$/.test(process.env.NETEASE_REAL_IP || '') ? process.env.NETEASE_REAL_IP : '116.25.146.177';
 const keyPath = join(tmpdir(), 'xeapi_public_key');
 let keyPending;
 let guestHandler;
@@ -96,7 +99,7 @@ export async function onRequest({ request }) {
                 const accountModule = require(pkg + '/module/user_account.js');
                 const result = await accountModule({ cookie, timeout: 12000 }, async (uri, data, options = {}) => {
                     if (options.crypto === 'xeapi') await ensureKey(api, cookie.deviceId);
-                    return accountRequest(uri, data, { ...options, timeout: 12000, randomCNIP: false, realIP: '', ip: '' });
+                    return accountRequest(uri, data, { ...options, timeout: 12000, randomCNIP: false, realIP, ip: '' });
                 });
                 accountVerified = Number(result?.body?.code) === 200 && Boolean(result?.body?.profile?.userId);
             } catch { /* Fail closed. */ }
@@ -106,6 +109,7 @@ export async function onRequest({ request }) {
             guestHandler ??= createNeteaseGuest({
                 api,
                 playlistIds: guestConfig,
+                realIP,
                 prepareAudio: async () => {
                     guestDeviceId ||= randomBytes(20).toString('hex').toUpperCase();
                     await ensureKey(api, guestDeviceId);
@@ -151,7 +155,7 @@ export async function onRequest({ request }) {
         const module = require(pkg + '/module/' + name + '.js');
         const call = async (uri, data, options = {}) => {
             if (options.crypto === 'xeapi') await ensureKey(api, cookie.deviceId);
-            return upstreamRequest(uri, data, { ...options, timeout: 12000, randomCNIP: false, realIP: '', ip: '' });
+            return upstreamRequest(uri, data, { ...options, timeout: 12000, randomCNIP: false, realIP, ip: '' });
         };
         let answer;
         try {

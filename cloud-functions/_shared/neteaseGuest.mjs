@@ -11,8 +11,12 @@ export class NeteaseGuestError extends Error {
     }
 }
 
-/** @param {{ api: any, playlistIds: string[], prepareAudio?: () => Promise<string>, now?: () => number }} options */
-export function createNeteaseGuest({ api, playlistIds, prepareAudio, now = Date.now }) {
+/**
+ * @param {{ api: any, playlistIds: string[], prepareAudio?: () => Promise<string>, realIP?: string, now?: () => number }} options
+ * realIP is a server-owned egress hint: upstream licensing answers differ by client region, so audio
+ * requests from overseas hosts are attributed to the configured mainland address.
+ */
+export function createNeteaseGuest({ api, playlistIds, prepareAudio, realIP, now = Date.now }) {
     const allowedLists = new Set(playlistIds);
     let cached;
     let pending;
@@ -63,6 +67,7 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, now = Date.
         }
         if (!allowedSongs.has(params.id)) return { status: 403, body: { code: 403, msg: 'Song not allowed' } };
         const options = { id: params.id, level: 'standard', https: true, unblock: false, cookie: {}, timeout: 10000 };
+        if (realIP) options.realIP = realIP;
         if (route === 'lyric/new') return api.lyric_new(options);
         if (route === 'song/chorus') return api.song_chorus(options);
         // The dependency falls back to a process-global device ID unless one is supplied.
@@ -82,7 +87,7 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, now = Date.
             || Number(item?.code) !== 404 || item?.url) return answer;
         return api.song_url({
             id: params.id, br: 128000, https: true, unblock: false,
-            cookie: options.cookie, timeout: 10000,
+            cookie: options.cookie, timeout: 10000, ...(realIP ? { realIP } : {}),
         });
     };
 }

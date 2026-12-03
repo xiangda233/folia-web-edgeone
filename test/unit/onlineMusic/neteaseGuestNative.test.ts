@@ -76,6 +76,22 @@ describe('native guest NetEase', () => {
         expect(api.song_url).not.toHaveBeenCalled();
     });
 
+    it('attributes audio requests to the configured mainland address', async () => {
+        const api = {
+            playlist_detail: vi.fn(async () => ({ status: 200, body: { code: 200, playlist: { trackIds: [{ id: 42 }], trackCount: 1 } } })),
+            song_url_v1: vi.fn(async () => ({ status: 200, body: { code: 200, data: [{ code: 404, url: null }] } })),
+            song_url: vi.fn(async () => ({ status: 200, body: { code: 200, data: [{ url: 'https://example.test/audio' }] } })),
+        };
+        const handle = createNeteaseGuest({ api, playlistIds: ['123'], realIP: '203.0.113.7', prepareAudio: async () => 'server-device' });
+        await handle('song/url/v1', { id: '42', realIP: '198.51.100.9' });
+        expect(api.song_url_v1).toHaveBeenCalledWith({
+            id: '42', level: 'standard', https: true, unblock: false, cookie: { deviceId: 'server-device' }, timeout: 10000, realIP: '203.0.113.7',
+        });
+        expect(api.song_url).toHaveBeenCalledWith({
+            id: '42', br: 128000, https: true, unblock: false, cookie: { deviceId: 'server-device' }, timeout: 10000, realIP: '203.0.113.7',
+        });
+    });
+
     it('reports only numeric upstream facts when a snapshot request fails', async () => {
         const api = {
             playlist_detail: vi.fn(async () => { throw Object.assign(new Error('upstream'), { status: 503, body: { code: 460, cookie: 'private' } }); }),
