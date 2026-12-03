@@ -35,6 +35,35 @@ afterEach(() => {
 });
 
 describe('guest playlist load recovery', () => {
+    it('passes resolved details to pagination and rejects a truncated final result', async () => {
+        const detail = { ...collection, trackCount: 111 };
+        vi.mocked(omni.getCollectionDetail).mockResolvedValueOnce(detail);
+        vi.mocked(omni.getCollectionTracks).mockResolvedValueOnce({
+            items: Array.from({ length: 99 }, (_, index) => song(String(index))), hasMore: false, nextOffset: 99,
+        });
+        await expect(loadGuestCollection(collection, new AbortController().signal)).rejects.toThrow('Incomplete playlist');
+        expect(omni.getCollectionTracks).toHaveBeenCalledWith(detail, { limit: 100, offset: 0 });
+    });
+
+    it('collects all 111 songs across two complete pages', async () => {
+        vi.mocked(omni.getCollectionDetail).mockResolvedValueOnce({ ...collection, trackCount: 111 });
+        const tracks = Array.from({ length: 111 }, (_, index) => song(String(index)));
+        vi.mocked(omni.getCollectionTracks)
+            .mockResolvedValueOnce({ items: tracks.slice(0, 100), total: 111, hasMore: true, nextOffset: 100 })
+            .mockResolvedValueOnce({ items: tracks.slice(100), total: 111, hasMore: false, nextOffset: 111 });
+        await expect(loadGuestCollection(collection, new AbortController().signal)).resolves.toMatchObject({ tracks });
+        expect(omni.getCollectionTracks).toHaveBeenCalledTimes(2);
+    });
+
+    it('accepts a saved count below the songs actually read', async () => {
+        vi.mocked(omni.getCollectionDetail).mockResolvedValueOnce({ ...collection, trackCount: 100 });
+        const tracks = Array.from({ length: 111 }, (_, index) => song(String(index)));
+        vi.mocked(omni.getCollectionTracks)
+            .mockResolvedValueOnce({ items: tracks.slice(0, 100), total: 111, hasMore: true, nextOffset: 100 })
+            .mockResolvedValueOnce({ items: tracks.slice(100), total: 111, hasMore: false, nextOffset: 111 });
+        await expect(loadGuestCollection(collection, new AbortController().signal)).resolves.toMatchObject({ tracks });
+    });
+
     it('recovers from a transient detail failure without a page refresh', async () => {
         vi.mocked(omni.getCollectionDetail).mockRejectedValueOnce(new OnlineProviderError('network', 'Offline'));
         const pending = loadGuestCollection(collection, new AbortController().signal);

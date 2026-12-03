@@ -1,17 +1,8 @@
 import { parseServerAudioCookie, projectServerAudio } from './neteaseServerAudio.mjs';
+import { createGuestPlaylistReader, NeteaseGuestError } from './neteaseGuestPlaylists.mjs';
 
 // Public, read-only NetEase audio. No caller credentials or unlocking options reach the native API.
-export class NeteaseGuestError extends Error {
-    constructor(stage, cause, reason = 'upstream-request') {
-        super(stage, { cause });
-        this.stage = stage;
-        this.reason = reason;
-        const status = cause?.status ?? cause?.response?.status;
-        const code = cause?.body?.code;
-        this.upstreamStatus = typeof status === 'number' && Number.isFinite(status) ? status : null;
-        this.upstreamCode = typeof code === 'number' && Number.isFinite(code) ? code : null;
-    }
-}
+export { NeteaseGuestError };
 
 /**
  * @param {{ api: any, playlistIds: string[], prepareAudio?: () => Promise<string>, requestServerAudio?: (name: string, options: any) => Promise<any>, realIP?: string, now?: () => number }} options
@@ -20,44 +11,24 @@ export class NeteaseGuestError extends Error {
  */
 export function createNeteaseGuest({ api, playlistIds, prepareAudio, requestServerAudio, realIP, now = Date.now }) {
     const allowedLists = new Set(playlistIds);
-    let cached;
-    let pending;
+    const playlists = createGuestPlaylistReader(api, now);
     const snapshot = async () => {
-        if (cached && now() - cached.at < 30000) return cached.ids;
-        if (!pending) pending = (async () => {
-            const ids = new Set();
-            for (const id of allowedLists) {
-                const result = await api.playlist_detail({ id, n: 100000, cookie: {}, timeout: 10000 });
-                const list = result?.body?.playlist;
-                if (result?.body?.code !== 200 || !Array.isArray(list?.trackIds)) {
-                    throw new NeteaseGuestError('guest-playlist-snapshot', result, 'playlist-unavailable');
-                }
-                if (typeof list.trackCount === 'number' && list.trackIds.length !== list.trackCount) {
-                    throw new NeteaseGuestError('guest-playlist-snapshot', undefined, 'incomplete-playlist');
-                }
-                for (const item of list.trackIds) {
-                    const song = String(item.id);
-                    if (!/^\d{1,20}$/.test(song)) {
-                        throw new NeteaseGuestError('guest-playlist-snapshot', undefined, 'invalid-song-identifier');
-                    }
-                    ids.add(song);
-                }
-            }
-            cached = { at: now(), ids };
-            return ids;
-        })().finally(() => { pending = undefined; });
-        return pending;
+        const ids = new Set();
+        for (const id of allowedLists) {
+            const result = await playlists.read(id);
+            for (const item of result.body.playlist.trackIds) ids.add(String(item.id));
+        }
+        return ids;
     };
     // The third argument is provided by the server adapter, never by HTTP parameters.
     return async (route, params, serverAudioCookie = '') => {
         if (route === 'playlist/detail' || route === 'playlist/track/all') {
             if (!allowedLists.has(params.id)) return { status: 403, body: { code: 403, msg: 'Playlist not allowed' } };
-            const options = { id: params.id, cookie: {}, timeout: 10000 };
-            if (route === 'playlist/detail') return api.playlist_detail(options);
+            if (route === 'playlist/detail') return playlists.read(params.id);
             const offset = Number(params.offset ?? '0');
             const limit = Number(params.limit ?? '100');
             if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 500) return { status: 400, body: { code: 400 } };
-            return api.playlist_track_all({ ...options, offset, limit });
+            return playlists.page(params.id, limit, offset);
         }
         if (!['song/url/v1', 'song/url', 'lyric/new', 'song/chorus'].includes(route)) return null;
         if (!/^\d{1,20}$/.test(params.id || '')) return { status: 400, body: { code: 400 } };

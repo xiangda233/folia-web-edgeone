@@ -130,6 +130,9 @@ export const httpErrorStatusOf = (answer: unknown): number | undefined => (
 // playlist page is two of them in a row (module/playlist_track_all.js: playlist/detail, then song/detail).
 // There is no worst case of its own to stay above, so each of the two gets half a minute.
 export const NETEASE_ONLINE_REQUEST_LIMIT_MS = 60_000;
+// A collection's first paint waits on the detail and then the first page in turn: twenty seconds each keeps
+// a wedged backend from holding the list for a minute per request, and still leaves a slow page room to answer.
+export const NETEASE_COLLECTION_REQUEST_LIMIT_MS = 20_000;
 
 /**
  * 给一个请求加上 `limitMs` 的时限（宿主 failure/onlineRequestLimit.ts 的同一个做法）。`run` 拿到的 signal 交给 fetch：
@@ -283,8 +286,9 @@ const ensureAnonymousCookie = (base: string): Promise<string | null> => {
 // `limit`: the time limit the request gets, which starts when the request is sent: the wait for the
 // local backend's port above is not counted. 'sign-in': one of the requests a sign-in waits for, with
 // the sign-in's limit; an HTTP error answer to it throws NeteaseLoginHttpError instead of being read as
-// an answer. 'online': a song's address or a collection's tracks, with the limit of online requests.
-const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit?: 'sign-in' | 'online') => {
+// an answer. 'online': a song's address, with the limit of online requests. 'collection': a playlist's
+// detail or a page of its tracks, read while the library waits for its first paint, so a shorter limit.
+const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit?: 'sign-in' | 'online' | 'collection') => {
     const base = await getApiBase();
     const url = `${base}${endpoint}`;
     // Ensure we send credentials to persist session (cookies)
@@ -384,7 +388,10 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
         if (!res.ok && typeof body === 'object' && body !== null) errorStatuses.set(body, res.status);
         return body;
     };
-    const data = await (limit === 'sign-in' ? withLoginRequestLimit(send) : limit === 'online' ? withOnlineRequestLimit(send, NETEASE_ONLINE_REQUEST_LIMIT_MS) : send());
+    const data = await (limit === 'sign-in' ? withLoginRequestLimit(send)
+        : limit === 'online' ? withOnlineRequestLimit(send, NETEASE_ONLINE_REQUEST_LIMIT_MS)
+            : limit === 'collection' ? withOnlineRequestLimit(send, NETEASE_COLLECTION_REQUEST_LIMIT_MS)
+                : send());
 
     if (!storedCookie && cookieToUse && (data?.code === 301 || data?.code === 401 || data?.code === 403)) {
         setAnonymousCookie(null);
@@ -934,13 +941,13 @@ export const neteaseApi = {
 
     // --- Playlist Data ---
     getPlaylistTracks: async (id: number, limit = 50, offset = 0) => {
-        const res = await fetchWithCreds(`/playlist/track/all?id=${id}&limit=${limit}&offset=${offset}`, {}, 'online');
+        const res = await fetchWithCreds(`/playlist/track/all?id=${id}&limit=${limit}&offset=${offset}`, {}, 'collection');
         res.songs = mergeSongsWithPrivileges(res.songs, res.privileges);
         return res;
     },
 
     getPlaylistDetail: async (id: number) => {
-        const res = await fetchWithCreds(`/playlist/detail?id=${id}`, {}, 'online');
+        const res = await fetchWithCreds(`/playlist/detail?id=${id}`, {}, 'collection');
         if (res.playlist) {
             res.playlist.coverImgUrl = toHttps(res.playlist.coverImgUrl);
             if (res.playlist.creator) res.playlist.creator.avatarUrl = toHttps(res.playlist.creator.avatarUrl);

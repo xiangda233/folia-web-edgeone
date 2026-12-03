@@ -37,6 +37,8 @@ vi.mock('../../../sources/netease/core/netease', async (importOriginal) => {
             getPersonalizedPlaylists: vi.fn(),
             getLikedSongs: vi.fn(),
             getUserPlaylists: vi.fn(),
+            getPlaylistTracks: vi.fn(),
+            getPlaylistDetail: vi.fn(),
             getUserRecord: vi.fn(),
             checkQr: vi.fn(),
             getQrKey: vi.fn(),
@@ -64,6 +66,41 @@ const song: UnifiedSong = {
     durationMs: 1000,
     sourceRef: { kind: 'online', providerId: 'netease', mediaId: '42' },
 };
+
+describe('NetEase playlist pagination', () => {
+    it('continues after 99 returned songs using current response metadata', async () => {
+        const songs = Array.from({ length: 99 }, (_, index) => ({ ...song, id: index + 1 }));
+        vi.mocked(neteaseApi.getPlaylistTracks).mockResolvedValueOnce({ code: 200, songs, total: 111 });
+        const collection = { providerId: 'netease', id: '123', type: 'playlist' as const, name: 'List', trackCount: 111 };
+        const page = await neteaseProvider.catalog!.getPlaylistTracks!('123', 100, 0, collection);
+        expect(page.items).toHaveLength(99);
+        expect(page).toMatchObject({ total: 111, hasMore: true, nextOffset: 100 });
+    });
+
+    it('ends an exact 100-song playlist without requesting an empty extra page', async () => {
+        const songs = Array.from({ length: 100 }, (_, index) => ({ ...song, id: index + 1 }));
+        vi.mocked(neteaseApi.getPlaylistTracks).mockResolvedValueOnce({ code: 200, songs, total: 100 });
+        const page = await neteaseProvider.catalog!.getPlaylistTracks!('123', 100, 0);
+        expect(page).toMatchObject({ total: 100, hasMore: false, nextOffset: 100 });
+    });
+
+    it('ignores a stale collection count when the upstream returns no pagination metadata', async () => {
+        const songs = Array.from({ length: 100 }, (_, index) => ({ ...song, id: index + 1 }));
+        vi.mocked(neteaseApi.getPlaylistTracks).mockResolvedValueOnce({ code: 200, songs });
+        const collection = { providerId: 'netease', id: '123', type: 'playlist' as const, name: 'List', trackCount: 10 };
+        const page = await neteaseProvider.catalog!.getPlaylistTracks!('123', 100, 0, collection);
+        expect(page).toMatchObject({ hasMore: true, nextOffset: 100 });
+        expect(page.total).toBeUndefined();
+    });
+
+    it('keeps paging when the answered total is below what the page returned', async () => {
+        const songs = Array.from({ length: 150 }, (_, index) => ({ ...song, id: index + 1 }));
+        vi.mocked(neteaseApi.getPlaylistTracks).mockResolvedValueOnce({ code: 200, songs, total: 100 });
+        const page = await neteaseProvider.catalog!.getPlaylistTracks!('123', 150, 0);
+        expect(page).toMatchObject({ hasMore: true, nextOffset: 150 });
+        expect(page.total).toBeUndefined();
+    });
+});
 
 describe('neteaseProvider', () => {
     beforeEach(() => vi.clearAllMocks());

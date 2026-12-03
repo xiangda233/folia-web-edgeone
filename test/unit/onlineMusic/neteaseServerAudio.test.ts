@@ -6,6 +6,7 @@ function fixture() {
     const api = {
         playlist_detail: vi.fn(async () => ({ status: 200, body: { code: 200, playlist: { trackIds: [{ id: 42 }], trackCount: 1 } } })),
         playlist_track_all: vi.fn(async () => ({ status: 200, body: { code: 200, songs: [] } })),
+        song_detail: vi.fn(async () => ({ status: 200, body: { code: 200, songs: [{ id: 42 }] } })),
         lyric_new: vi.fn(async () => ({ status: 200, body: { code: 200 } })),
         song_chorus: vi.fn(async () => ({ status: 200, body: { code: 200 } })),
         song_url_v1: vi.fn(async () => ({ status: 200, body: { code: 200, data: [{ id: 42, code: 200, url: 'https://example.test/anonymous' }] } })),

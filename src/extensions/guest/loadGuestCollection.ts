@@ -56,14 +56,22 @@ export const loadGuestCollection = async (collection: ProviderCollection, signal
     await sourceRegistered(collection.providerId);
     assertActive(signal);
     const detail = await readWithRetry(collection, 'detail', signal, () => omni.getCollectionDetail(collection));
+    const resolvedCollection = detail ?? collection;
     const tracks: SongResult[] = [];
     let offset = 0;
     for (let page = 0; page < 100; page++) {
         const result = await readWithRetry(collection, 'tracks', signal, () => (
-            omni.getCollectionTracks(collection, { limit: 100, offset })
+            omni.getCollectionTracks(resolvedCollection, { limit: 100, offset })
         ));
         tracks.push(...result.items);
-        if (!result.hasMore) return { detail, tracks };
+        if (!result.hasMore) {
+            // Only a shortfall is truncation: a saved count below what was read is a stale description.
+            const expected = typeof result.total === 'number' && result.total > 0 ? result.total : resolvedCollection.trackCount;
+            if (expected !== undefined && tracks.length < expected) {
+                throw new Error('Incomplete playlist');
+            }
+            return { detail, tracks };
+        }
         if (result.nextOffset <= offset) throw new Error('Invalid pagination');
         offset = result.nextOffset;
     }

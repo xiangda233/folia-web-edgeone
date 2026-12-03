@@ -777,6 +777,18 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                     const response = await neteaseApi.getPlaylistTracks(toNeteaseId(id), limit, offset);
                     if (isRefusedNeteaseAnswer(response)) throw neteaseAnswerError(response, 'the playlist tracks');
                     const items = songsIn(response.songs);
+                    // A collection's saved count can be stale. A total that covers the page asked for
+                    // pages by position, so a row the upstream left out is not read twice; one that only
+                    // covers the rows returned ends the list. Anything smaller describes an older list.
+                    const total = toFiniteNumber(response.total);
+                    const end = offset + items.length;
+                    const askedEnd = offset + limit;
+                    if (total !== undefined && total >= askedEnd) {
+                        return { items, total, hasMore: total > askedEnd, nextOffset: askedEnd };
+                    }
+                    if (total !== undefined && total >= end) {
+                        return { items, total, hasMore: false, nextOffset: end };
+                    }
                     return pageOf(items, offset, items.length === limit);
                 },
                 async getCloudTracks(limit, offset) {
