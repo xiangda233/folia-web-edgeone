@@ -30,6 +30,7 @@ import { FOLIUM_PANEL_TAB_PREFIX, FoliumPanelTabBody, useFoliumPanelTabs } from 
 import { countRender } from '../dev/renderCount';
 import { useAppViewStore } from '../stores/useAppViewStore';
 import { openScratchpadQueueCanvas } from '../stores/useScratchpadStore';
+import { useFullAccess } from '../extensions/guest/access';
 
 // src/components/UnifiedPanel.tsx
 // The playing page's panel: which tabs there are for the playing song, and what each one is given.
@@ -154,6 +155,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     const { t } = useTranslation();
     // Read here and not handed down from App.tsx: a change of tab renders the panel, not the app.
     const currentTab = useAppViewStore(state => state.panelTab);
+    const fullAccess = useFullAccess();
     const {
         isOpen,
         onTabChange,
@@ -321,6 +323,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 >
                     <SongCredits
                         currentSong={currentSong}
+                        allowCatalogNavigation={fullAccess}
                         onAlbumSelect={(song, album) => {
                             onAlbumSelect(song, album);
                             onToggle();
@@ -365,7 +368,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     showOpenPanelCloseButton={showOpenPanelCloseButton}
                     isPanelGuideHotspotActive={isPanelGuideHotspotActive}
                     hideToggleButton={hideToggleButton}
-                    onOpenCommandPalette={onOpenCommandPalette}
+                    onOpenCommandPalette={fullAccess ? onOpenCommandPalette : undefined}
                     isCommandPaletteOpen={isCommandPaletteOpen}
                 />
             )}
@@ -437,10 +440,10 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                         onMoveSongToNext={onMoveSongToNext}
                         onOpenLattice={queue.onOpenLattice}
                         // 在速记簿里展开队列：面板收起来，让开给展开的速记簿画布。
-                        onOpenScratchpadQueue={() => {
+                        onOpenScratchpadQueue={fullAccess ? () => {
                             openScratchpadQueueCanvas();
                             onToggle();
-                        }}
+                        } : undefined}
                         canSavePlaylist={canSaveQueueAsPlaylist(currentSong, playQueue)}
                         onSaveCurrentQueueAsPlaylist={onSaveCurrentQueueAsPlaylist}
                         isDaylight={isDaylight}

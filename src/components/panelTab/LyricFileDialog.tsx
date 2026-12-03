@@ -28,7 +28,7 @@ type LyricFileDialogProps = {
     canExportCurrent: boolean;
     isExporting: boolean;
     onExportCurrent: (format: LyricExportFormat) => void;
-    onOpenBatchExport: () => void;
+    onOpenBatchExport?: () => void;
 };
 
 const LyricFileDialog: React.FC<LyricFileDialogProps> = ({
@@ -81,9 +81,11 @@ const LyricFileDialog: React.FC<LyricFileDialogProps> = ({
                     />
                 </Group>
 
-                <Group def={BATCH_GROUP} bare>
-                    <Row label={t('lyricFile.batchTitle')} hint={t('lyricFile.batchDesc')} onClick={onOpenBatchExport} />
-                </Group>
+                {onOpenBatchExport && (
+                    <Group def={BATCH_GROUP} bare>
+                        <Row label={t('lyricFile.batchTitle')} hint={t('lyricFile.batchDesc')} onClick={onOpenBatchExport} />
+                    </Group>
+                )}
 
                 {onImportChange && (
                     <input

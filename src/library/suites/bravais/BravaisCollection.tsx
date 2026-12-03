@@ -1,4 +1,5 @@
 import { isGuest } from '../../../extensions/guest/access';
+import { openLoginWindow } from '../../../components/login/loginWindowStore';
 import React, { useCallback, useMemo, useRef } from 'react';
 import { useIsPresent } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -315,6 +316,7 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
             ? { name: collection.artists?.[0]?.name || displayTitle, coverUrl: collection.coverUrl, trackCount: totalTracks }
             : undefined
     ), [collection.artists, collection.coverUrl, collection.type, displayTitle, totalTracks]);
+    const accountProviderId = collection.source === 'online' ? collection.providerId : '';
     const seam = useMemo<BravaisSeamModel>(() => ({
         title: displayTitle,
         crumb: displayTitle,
@@ -327,7 +329,18 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         collection: seamCollection,
         album: seamAlbum,
         artistSongs: seamArtistSongs,
-    }), [seamAlbum, seamArtistSongs, allItems.length, callbacks, declaresEnqueueScope, declaresScope, declaresShuffleScope, displayTitle, matchLabel, scopeEnabled, seamCollection, seamFilter, t, view.isFilterActive]);
+        account: isGuest() ? {
+            providerId: accountProviderId,
+            providerLabel: '',
+            detail: t('libraryBravaisAccount.notSignedIn'),
+            nickname: null,
+            avatarUrl: null,
+            guest: true,
+            connectLabel: t('libraryBravaisHome.connect'),
+            toggleLabel: t('home.switchOnlineProvider'),
+            onOpen: pressed => openLoginWindow(null, pressed),
+        } : undefined,
+    }), [accountProviderId, seamAlbum, seamArtistSongs, allItems.length, callbacks, declaresEnqueueScope, declaresScope, declaresShuffleScope, displayTitle, matchLabel, scopeEnabled, seamCollection, seamFilter, t, view.isFilterActive]);
 
     const layer = useMemo<BravaisLayer>(() => ({
         key: sessionKey,
@@ -357,7 +370,7 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         wall,
         entries,
         locate,
-    }), [callbacks, entries, focus.initialKey, isActive, items, locate, popTo, nowPlayingKey, queuedKeys, seam, sessionKey, view.isFilterActive, wall]);
+    }), [callbacks, declaredActions.actions, entries, focus.initialKey, isActive, items, locate, popTo, nowPlayingKey, queuedKeys, seam, sessionKey, view.isFilterActive, wall]);
     useBravaisLayerRegistration('top', layer, isPresent);
 
     // 不可见的锚点：铺满但不接指针，画面全在 stage 里。Ponder 的页面标记（bravais-wall）要有尺寸才参与解析。

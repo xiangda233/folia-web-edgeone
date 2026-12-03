@@ -14,6 +14,7 @@ import { isPrimaryModifierPressed } from '../../../utils/platform';
 
 interface SongCreditsProps {
     currentSong: SongResult | null;
+    allowCatalogNavigation?: boolean;
     onAlbumSelect: (song: SongResult, album: Album) => void;
     onSelectArtist: (song: SongResult, artist: Artist) => void;
     onOpenCurrentLocalAlbum: () => void;
@@ -27,6 +28,7 @@ const LINK_CLASS = 'st-t-fast cursor-pointer transition-colors hover:text-[color
 
 const SongCredits: React.FC<SongCreditsProps> = ({
     currentSong,
+    allowCatalogNavigation = true,
     onAlbumSelect,
     onSelectArtist,
     onOpenCurrentLocalAlbum,
@@ -42,7 +44,7 @@ const SongCredits: React.FC<SongCreditsProps> = ({
     const songMetadata = currentSong ? getProviderSongMetadata(currentSong) : null;
     const displayArtists = songMetadata?.artists || [];
     const displayAlbumName = songMetadata?.album?.name || '';
-    const canOpenAlbum = Boolean(currentSong && !isStageSong && (
+    const canOpenAlbum = Boolean(allowCatalogNavigation && currentSong && !isStageSong && (
         isLocalSong
         || isNavidromeSong
         || canResolveSongCatalogRef(currentSong as UnifiedSong, 'album', currentSong.album)
@@ -99,7 +101,7 @@ const SongCredits: React.FC<SongCreditsProps> = ({
             {displayArtists.length > 0 && (
                 <p className="mt-0.5 truncate text-[13px] leading-5 text-[color:var(--st-t2)]">
                     {displayArtists.map((a, i) => {
-                        const canOpenArtist = Boolean(currentSong && !isStageSong && (
+                        const canOpenArtist = Boolean(allowCatalogNavigation && currentSong && !isStageSong && (
                             isLocalSong
                             || isNavidromeSong
                             || canResolveSongCatalogRef(currentSong as UnifiedSong, 'artist', a)

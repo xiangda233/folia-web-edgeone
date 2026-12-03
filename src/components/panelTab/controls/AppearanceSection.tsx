@@ -34,6 +34,7 @@ import { selectDisplayPlayerState, usePlaybackStore } from '../../../stores/useP
 import { usePonderStore } from '../../../stores/usePonderStore';
 import { Toggle, type PictureState } from '../../modal/settings/kit';
 import SceneRow from '../../scenes/settings/SceneRow';
+import { useFullAccess } from '../../../extensions/guest/access';
 
 // src/components/panelTab/controls/AppearanceSection.tsx
 // 外观区：歌词样式、背景、播放页透明背景三件事放在一起。
@@ -79,6 +80,7 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
     onClosePanel,
 }) => {
     const { t } = useTranslation();
+    const fullAccess = useFullAccess();
     const transparentLabelId = useId();
     const openSettings = useSettingsModalStore(state => state.openSettings);
     // Only the modes whose typography is built from word segmentation get the chip; the registry
@@ -262,9 +264,9 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                                     onClick={() => changeOpenPicker(openPicker === 'pool' ? null : 'pool')}
                                 />
                             </>
-                        ) : (usesWordSegmentation || hasStyleQuickControls) && (
+                        ) : ((fullAccess && usesWordSegmentation) || hasStyleQuickControls) && (
                             <>
-                                {usesWordSegmentation && (
+                                {fullAccess && usesWordSegmentation && (
                                     <QuickControlToggle
                                         active={hasSavedSegmentation}
                                         label={t('commandPalette.commands.lyric-segmentation.title')}

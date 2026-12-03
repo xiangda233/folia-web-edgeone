@@ -358,6 +358,7 @@
 
 .bravais-seam-row-account { max-width: 220px; }
 .bravais-seam-home-row .bravais-seam-account { width: auto; }
+.bravais-seam-row .bravais-account-switcher { width: auto; flex: none; }
 .bravais-seam-home-row .bravais-account-switcher { width: auto; }
 
 /* 账户入口：横条里头像与名字横排（竖的窄缝太窄才竖排）。 */

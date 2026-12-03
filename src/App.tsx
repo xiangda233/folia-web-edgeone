@@ -2949,7 +2949,7 @@ export default function App() {
                 animejs 不进 bootstrap chunk。 */}
             <PonderHost theme={theme} isDaylight={isDaylight} />
 
-            {fullAccess && currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
+            {currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
                 <PlayerPanel model={playerPanelModel} />
             )}
 

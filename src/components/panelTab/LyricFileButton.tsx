@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { ArrowDownUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useFullAccess } from '../../extensions/guest/access';
 import { usePlaybackStore } from '../../stores/usePlaybackStore';
 import { useLyricSettingsStore } from '../../stores/useLyricSettingsStore';
 import { setStatusMessage } from '../../stores/useStatusMessageStore';
@@ -26,6 +27,7 @@ type LyricFileButtonProps = {
 
 const LyricFileButton: React.FC<LyricFileButtonProps> = ({ isDaylight, onImportLyrics }) => {
     const { t } = useTranslation();
+    const fullAccess = useFullAccess();
     const [isOpen, setIsOpen] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
     const currentSong = usePlaybackStore(state => state.currentSong);
@@ -103,7 +105,7 @@ const LyricFileButton: React.FC<LyricFileButtonProps> = ({ isDaylight, onImportL
                 canExportCurrent={canExportCurrent}
                 isExporting={isExporting}
                 onExportCurrent={format => void exportCurrent(format)}
-                onOpenBatchExport={openBatchExport}
+                onOpenBatchExport={fullAccess ? openBatchExport : undefined}
             />
         </>
     );

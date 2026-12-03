@@ -13,6 +13,7 @@ import BravaisSeamCrumbs from './BravaisSeamCrumbs';
 import { BravaisSeamFlipText } from './BravaisSeamFlip';
 import './bravaisSeamRow.css';
 import BravaisSeamPlayScope from './BravaisSeamPlayScope';
+import BravaisSeamAccountSwitcher from './BravaisSeamAccountSwitcher';
 
 // src/library/suites/bravais/BravaisSeamRow.tsx
 // 信息条横向时集合 / 歌手页的两套内容（缝是一道横跨视口的横条，见 bravaisSeamRow.css）：
@@ -90,6 +91,7 @@ export const BravaisSeamFullRow: React.FC<{ layer: BravaisLayer; actions: Bravai
                         )}
                     </div>
                     <BravaisSeamCollectionMenu collection={collection} onOpenList={actions.openList} fold={fold} />
+                    {seam.account && <BravaisSeamAccountSwitcher account={seam.account} compact />}
                 </div>
             </div>
         </div>
@@ -121,6 +123,7 @@ export const BravaisSeamSpineRow: React.FC<{ layer: BravaisLayer; actions: Brava
                 </button>
             )}
             <div className="bravais-seam-spacer" />
+            {seam.account && <BravaisSeamAccountSwitcher account={seam.account} compact />}
             {seam.onPlayScope && (
                 <button type="button" className="bravais-seam-icon" data-bravais-seam-action="play-scope" onClick={seam.onPlayScope}
                     aria-label={seam.scopeLabels?.play ?? t('libraryBravais.playAll')} title={seam.scopeLabels?.play ?? t('libraryBravais.playAll')}>

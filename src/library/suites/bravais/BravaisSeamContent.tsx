@@ -11,7 +11,7 @@ import BravaisSeamFilterField from './BravaisSeamFilterField';
 import { openBravaisFilter } from './useBravaisSeamFilter';
 import BravaisListPanel, { type BravaisPanelActions } from './BravaisListPanel';
 import BravaisSeamFormView from './BravaisSeamFormView';
-import BravaisSeamHome from './BravaisSeamHome';
+import BravaisSeamHome, { BravaisSeamAccountSlot } from './BravaisSeamHome';
 import BravaisSeamSearch from './BravaisSeamSearch';
 import BravaisDirectoryPanel from './BravaisDirectoryPanel';
 import BravaisSeamArtist from './BravaisSeamArtist';
@@ -122,6 +122,7 @@ const FullSeam: React.FC<{ layer: BravaisLayer; depth: number; actions: BravaisS
                 )}
             </div>
             <BravaisSeamCollectionMenu collection={collection} onOpenList={actions.openList} fold={fold} />
+            {seam.account && <BravaisSeamAccountSlot account={seam.account} compact={false} />}
         </div>
     );
 };
@@ -151,6 +152,7 @@ const SpineSeam: React.FC<{ layer: BravaisLayer; actions: BravaisSeamActions }> 
                 </button>
             )}
             <div className="bravais-seam-spacer" />
+            {seam.account && <BravaisSeamAccountSlot account={seam.account} compact />}
             {seam.onPlayScope && (
                 <button type="button" className="bravais-seam-icon" data-bravais-seam-action="play-scope" onClick={seam.onPlayScope}
                     aria-label={seam.scopeLabels?.play ?? t('libraryBravais.playAll')} title={seam.scopeLabels?.play ?? t('libraryBravais.playAll')}>

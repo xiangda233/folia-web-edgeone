@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CustomSelect } from '../../components/shared/CustomSelect';
 import BravaisCollection from '../../library/suites/bravais/BravaisCollection';
 import LibrarySuiteStageSlot from '../../library/app/LibrarySuiteStageSlot';
 import { resolveLibraryStage } from '../../library/registry';
@@ -7,7 +8,6 @@ import type { LibraryDeclaredActions, LibraryNavigationContext } from '../../lib
 import type { LibraryPlaybackPort } from '../../library/core/shared/ports.contract';
 import type { OnlineGridViewCollectionDescriptor } from '../../library/core/collection/collection.contract';
 import { collectionKey } from '../../library/core/collection/collectionIdentity';
-import { openLoginWindow } from '../../components/login/loginWindowStore';
 import { omni } from '../../services/onlineMusic/omni';
 import { sourceRegistered } from '../../services/onlineMusic/sourceReadiness';
 import type { SongResult, Theme } from '../../types';
@@ -15,7 +15,6 @@ import type { CollectionResource, CollectionResourceSnapshot } from '../../libra
 import type { ProviderCollection } from '../../types/onlineMusic';
 import { registerGuestTracks, isGuest } from './access';
 import config from './public-playlists.json';
-import GuestSubtitleSettings from './GuestSubtitleSettings';
 
 type Entry = { providerId: string; id: string | number; name: string; coverUrl?: string };
 const entries: Entry[] = config.playlists;
@@ -95,19 +94,16 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
     }), [onPlay, onPlayAll, onShuffle, onToggle]);
     return (
         <div className="absolute inset-0 flex flex-col">
-            <div
+            {entries.length > 1 && <div
                 data-guest-toolbar=""
                 inert={!isInteractive}
                 className="relative z-10 flex shrink-0 flex-wrap items-center justify-center gap-2 bg-[var(--bg-color)] px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-[var(--text-primary)] sm:justify-end sm:px-6 [@media(pointer:coarse)]:pr-20"
             >
-                {entries.length > 1 && <select aria-label="歌单" value={index} onChange={event => { setSnapshot(null); setIndex(Number(event.target.value)); }}
-                    className="min-h-11 max-w-full rounded-full bg-[var(--bg-color)] px-3 py-2">
-                    {entries.map((item, i) => <option key={i} value={i}>{item.name}</option>)}
-                </select>}
-                <GuestSubtitleSettings />
-                <button type="button" onClick={event => openLoginWindow(null, event.currentTarget)}
-                    className="min-h-11 whitespace-nowrap rounded-full border border-current/20 px-3 py-2 text-sm">{t('home.login')}</button>
-            </div>
+                <CustomSelect ariaLabel={t('libraryBravais.kind.playlist')} value={String(index)}
+                    onChange={value => { setSnapshot(null); setIndex(Number(value)); }}
+                    options={entries.map((item, i) => ({ value: String(i), label: item.name }))}
+                    theme={theme} isDaylight={isDaylight} />
+            </div>}
             <div className="relative min-h-0 flex-1 [contain:layout]" data-guest-stage="">
                 {collection && <React.Suspense fallback={null}>
                     <LibrarySuiteStageSlot stage={stage} theme={theme} isDaylight={isDaylight}

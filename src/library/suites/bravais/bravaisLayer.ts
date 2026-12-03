@@ -1,5 +1,5 @@
 import type { BravaisLayerEntries, BravaisLayerWall, BravaisSeamAlbum, BravaisSeamArtist, BravaisSeamArtistSongs, BravaisSeamCollection, BravaisSeamFilter } from './bravaisSeamModels';
-import type { BravaisHomeLayer, BravaisHomeSeam } from './bravaisHomeModels';
+import type { BravaisHomeAccount, BravaisHomeLayer, BravaisHomeSeam } from './bravaisHomeModels';
 import type { LibraryHomeSpecialKind } from '../../core/home/homeSpecialCards';
 import type { BravaisLayerShape } from './bravaisWallShape';
 
@@ -99,6 +99,8 @@ export type BravaisSeamModel = {
     filter?: BravaisSeamFilter;
     /** B7 集合页：收藏星标、补页进度、状态与结果提示、日期步进、「⋯ 更多」、表单态（见 bravaisSeamModels）。 */
     collection?: BravaisSeamCollection;
+    /** 访客集合沿用首页的在线账户入口。 */
+    account?: BravaisHomeAccount;
     /** B9 首页：二级切换、工具按钮、「⋯」、管理隐藏、扫描进度、搜索、账户位（见 bravaisHomeModels）。 */
     home?: BravaisHomeSeam;
     /** B8 歌手页：头像、别名、简介与统计（ArtistGridView 的信息）。 */
