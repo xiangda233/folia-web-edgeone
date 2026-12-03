@@ -105,6 +105,16 @@ describe('row seam geometry (wall engine)', () => {
     });
 });
 
+describe('guest wall without a seam', () => {
+    it('reserves no space even when the saved seam is full or a panel requested it', () => {
+        const base = { surface: 'collection', level: 'full', viewportWidth: 390, horizontal: true } as const;
+        const guest = resolveSeamTarget({ ...base, suppressed: true, panelOpen: true });
+        expect(guest).toEqual({ width: 0, variant: 'none' });
+        expect(resolveSeamAxis(guest.variant, true)).toBeNull();
+        expect(resolveSeamTarget(base).width).toBe(BRAVAIS_SEAM_ROW_FULL_HEIGHT);
+    });
+});
+
 describe('row seam frame (bravais)', () => {
     it('pushes the top and bottom halves apart and draws the strip across the screen', () => {
         const frame = computeBravaisFrame({ center: { x: 0, y: 0 }, view, anchorX: null, anchorY: 0, openWidth: 200, contentWidth: 200, hidden: false });

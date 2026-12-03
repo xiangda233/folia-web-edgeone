@@ -120,6 +120,7 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
     onOpenLattice,
 }) => {
     const { t } = useTranslation();
+    const guest = isGuest();
     // 交接会话：缝的开口、veil、颗粒与暗角、磁贴藏不藏都按它（纯计算）；排动画的 hook 在下面（要等显示）。
     const handoffSession = useWallHandoffStore(state => state.session);
     const handoff = resolveBravaisWallHandoffState(handoffSession);
@@ -187,6 +188,7 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
         };
         return {
             surface: target.surface,
+            suppressed: guest,
             level: current.level,
             viewportWidth: frameRef.current.view?.width ?? window.innerWidth,
             formOpen: Boolean(target.seam.collection?.form),
@@ -197,7 +199,7 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
             poster: (target.surface === 'artist' || Boolean(target.seam.artistSongs) || Boolean(target.seam.album)) && target.mode !== 'finite',
             horizontal: seamHorizontalRef.current,
         };
-    }, [frameRef]);
+    }, [frameRef, guest]);
     const resolvedSeamTarget = layer
         ? resolveSeamTarget({
             ...seamInputFor(layer, { level: seamLevel, panelFor, filterOpen: isFilterOpen && owned, searchOpen: isSearchOpen }),
@@ -650,7 +652,7 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
                 />
                 <BravaisWallHint ref={hintRef} hint={wallHint ?? lastWallHintRef.current} shown={wallHintShown} />
             </div>
-            <BravaisSeam
+            {!guest && <BravaisSeam
                 seamRef={seamRef}
                 trackRef={seamTrackRef}
                 contentRef={seamContentRef}
@@ -669,8 +671,8 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
                 openList={openList}
                 panel={panelActions}
                 openShortcut={interactions.openShortcut}
-            />
-            {!isGuest() && <BravaisStageChrome
+            />}
+            {!guest && <BravaisStageChrome
                 isDaylight={isDaylight}
                 toolsClaimed={(isInteractive && owned) || handoff.role === 'out'}
                 back={back}

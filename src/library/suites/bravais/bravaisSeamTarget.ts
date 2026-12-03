@@ -61,6 +61,8 @@ export const resolveSeamAxis = (variant: BravaisSeamContentVariant, horizontal: 
 
 export type BravaisSeamTargetInput = {
     surface: BravaisLayerSurface;
+    /** Omit the seam and its reserved space entirely in the guest wall. */
+    suppressed?: boolean;
     level: BravaisSeamLevel;
     viewportWidth: number;
     formOpen?: boolean;
@@ -82,6 +84,7 @@ export const resolveEffectiveSeamLevel = ({ level, formOpen, panelOpen, filterOp
 
 /** 开口宽度与内容；方向由 resolveSeamAxis 按内容与「信息条横向」另算。 */
 export const resolveSeamTarget = (input: BravaisSeamTargetInput): { width: number; variant: BravaisSeamContentVariant } => {
+    if (input.suppressed) return { width: 0, variant: 'none' };
     const row = Boolean(input.horizontal);
     // 整条缝翻成表单只在集合层与歌手页（B8）上有；首页的表单在目录树面板底部（B9），不占整条缝。
     // 面板三层都有：集合 / 歌手是列表面板，首页是目录树（只在有批量的那几行，hasPanel 由 surface 给）。

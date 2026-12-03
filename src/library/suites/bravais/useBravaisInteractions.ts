@@ -250,6 +250,8 @@ export const useBravaisInteractions = ({
 
     // 两站切换。焦点在 stage 之外的别处（标题栏、右下角工具按钮、播放条……）时不接管，那里的 Tab 归浏览器。
     const handleTab = useCallback((target: EventTarget | null) => {
+        // The guest wall has no second station. Let Tab reach the surrounding controls.
+        if (!seamRef.current && !seamTabRef.current) return false;
         const root = rootRef.current;
         const inStage = target instanceof Node && Boolean(root?.contains(target));
         const unfocused = target === null || target === document.body || target === document.documentElement;
