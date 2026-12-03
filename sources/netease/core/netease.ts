@@ -940,7 +940,7 @@ export const neteaseApi = {
     },
 
     getPlaylistDetail: async (id: number) => {
-        const res = await fetchWithCreds(`/playlist/detail?id=${id}`);
+        const res = await fetchWithCreds(`/playlist/detail?id=${id}`, {}, 'online');
         if (res.playlist) {
             res.playlist.coverImgUrl = toHttps(res.playlist.coverImgUrl);
             if (res.playlist.creator) res.playlist.creator.avatarUrl = toHttps(res.playlist.creator.avatarUrl);

@@ -1576,10 +1576,13 @@ export const omni = {
     },
 
     async getCollectionDetail(collection: OmniCollection): Promise<OmniCollection | null> {
-        const catalog = providerForCollection(collection).catalog;
-        if (collection.type === 'album') return catalog?.getAlbumDetail?.(collection.id, collection) ?? collection;
-        if (collection.type === 'playlist') return catalog?.getPlaylistDetail?.(collection.id, collection) ?? collection;
-        return collection;
+        const provider = providerForCollection(collection);
+        return runRequest(provider, 'collection', async () => {
+            const catalog = provider.catalog;
+            if (collection.type === 'album') return await (catalog?.getAlbumDetail?.(collection.id, collection) ?? collection);
+            if (collection.type === 'playlist') return await (catalog?.getPlaylistDetail?.(collection.id, collection) ?? collection);
+            return collection;
+        });
     },
 
     async getArtistDetail(collection: OmniCollection): Promise<OmniCollection | null> {

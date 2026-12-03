@@ -73,6 +73,13 @@ describe('the facts', () => {
         noteOnlineFailure('not an object', { case: 'refused' });
         noteOnlineFailure(new Error('b'), null);
     });
+
+    it('recognizes a source transport timeout without depending on the host error subclass', () => {
+        const failure = audio(undefined, new OnlineProviderError('network', 'Timed out', 'fixture', { timedOut: true }));
+        expect(failure.facts.timedOut).toBe(true);
+        expect(autoRetryDelaysMs(failure)).toEqual([2000]);
+        expect(audio(undefined, new OnlineProviderError('network', 'Offline', 'fixture', { timedOut: false })).facts.timedOut).toBeUndefined();
+    });
 });
 
 describe('a media element that cannot play an online song', () => {

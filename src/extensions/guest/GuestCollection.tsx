@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CustomSelect } from '../../components/shared/CustomSelect';
 import BravaisCollection from '../../library/suites/bravais/BravaisCollection';
@@ -8,18 +8,19 @@ import type { LibraryDeclaredActions, LibraryNavigationContext } from '../../lib
 import type { LibraryPlaybackPort } from '../../library/core/shared/ports.contract';
 import type { OnlineGridViewCollectionDescriptor } from '../../library/core/collection/collection.contract';
 import { collectionKey } from '../../library/core/collection/collectionIdentity';
-import { omni } from '../../services/onlineMusic/omni';
-import { sourceRegistered } from '../../services/onlineMusic/sourceReadiness';
 import type { SongResult, Theme } from '../../types';
 import type { CollectionResource, CollectionResourceSnapshot } from '../../library/core/shared/resource.contract';
 import type { ProviderCollection } from '../../types/onlineMusic';
 import { registerGuestTracks, isGuest } from './access';
 import config from './public-playlists.json';
+import { loadGuestCollection } from './loadGuestCollection';
+
+// Hosts the read-only guest playlist using the original library surface and reload control.
 
 type Entry = { providerId: string; id: string | number; name: string; coverUrl?: string };
 const entries: Entry[] = config.playlists;
 const noop = () => {};
-const actions: LibraryDeclaredActions = { actions: ['play', 'play-scope', 'shuffle-scope'], extraActions: [] };
+const actions: LibraryDeclaredActions = { actions: ['play', 'play-scope', 'shuffle-scope', 'reload'], extraActions: [] };
 const stage = resolveLibraryStage('bravais');
 type Props = {
     theme: Theme; isDaylight: boolean; isInteractive: boolean;
@@ -35,49 +36,52 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
     const [attempt, retry] = useState(0);
     const entry = entries[index];
     const [snapshot, setSnapshot] = useState<CollectionResourceSnapshot | null>(null);
+    const loadingRef = useRef(false);
+    const loadFailedMessage = t('failure.noteRetryLater');
+    const reload = useCallback(() => {
+        if (loadingRef.current) return;
+        loadingRef.current = true;
+        retry(n => n + 1);
+    }, []);
     useEffect(() => {
         if (!entry) return;
-        let cancelled = false;
+        const controller = new AbortController();
+        loadingRef.current = true;
         const key = 'guest:' + entry.providerId + ':' + entry.id;
         const initial: CollectionResourceSnapshot = {
-            key, kind: 'static', revision: key, status: 'loading', tracks: [], error: null,
+            key, kind: 'online', revision: key, status: 'loading', tracks: [], error: null,
             sync: { status: 'none' }, detail: null, hint: 'urgent', generation: attempt,
         };
-        setSnapshot(initial);
+        setSnapshot(previous => previous?.key === key
+            ? { ...initial, tracks: previous.tracks, detail: previous.detail, tracksWhole: previous.tracksWhole }
+            : initial);
         void (async () => {
             try {
-                await sourceRegistered(entry.providerId);
-                if (cancelled || !isGuest()) return;
                 const collection: ProviderCollection = { ...entry, type: 'playlist' };
-                const detail = await omni.getCollectionDetail(collection);
-                const tracks: SongResult[] = [];
-                let offset = 0;
-                for (let page = 0; page < 100; page++) {
-                    if (cancelled || !isGuest()) return;
-                    const result = await omni.getCollectionTracks(collection, { limit: 100, offset });
-                    tracks.push(...result.items);
-                    if (!result.hasMore) break;
-                    if (result.nextOffset <= offset) throw new Error('Invalid pagination');
-                    offset = result.nextOffset;
-                    if (page === 99) throw new Error('Playlist exceeds limit');
-                }
-                if (cancelled || !isGuest()) return;
+                const { detail, tracks } = await loadGuestCollection(collection, controller.signal);
+                if (controller.signal.aborted || !isGuest()) return;
                 registerGuestTracks(tracks);
+                console.info('[GuestCollection] Loaded', { providerId: entry.providerId, tracks: tracks.length });
                 setSnapshot({ ...initial, status: 'ready', tracks, tracksWhole: true,
                     detail: { ...collection, ...detail, name: config.welcomeText, description: undefined, isOwned: false, isLiked: false, creator: undefined } });
-            } catch {
-                if (!cancelled) setSnapshot({ ...initial, status: 'error', error: { kind: 'generic', message: '无法加载歌单' } });
+            } catch (error) {
+                if (!controller.signal.aborted && isGuest()) setSnapshot(previous => ({
+                    ...(previous?.key === key ? previous : initial), status: 'error',
+                    error: { kind: 'generic', message: loadFailedMessage, cause: error },
+                }));
+            } finally {
+                if (!controller.signal.aborted) loadingRef.current = false;
             }
         })();
-        return () => { cancelled = true; };
-    }, [entry, attempt]);
+        return () => { controller.abort(); };
+    }, [entry, attempt, loadFailedMessage]);
 
     const resource = useMemo<CollectionResource | null>(() => snapshot ? ({
-        key: snapshot.key, kind: 'static', getSnapshot: () => snapshot, subscribe: () => noop,
-        ensure: noop, reload: () => retry(n => n + 1), resumeSync: noop, canReuse: () => false,
+        key: snapshot.key, kind: 'online', getSnapshot: () => snapshot, subscribe: () => noop,
+        ensure: noop, reload, resumeSync: noop, canReuse: () => false,
         pause: noop, dispose: noop, removeTracks: async () => {}, removeAt: () => false,
         replaceTrackAt: () => false, replaceAll: async () => false,
-    }) : null, [snapshot]);
+    }) : null, [snapshot, reload]);
     const collection = useMemo<OnlineGridViewCollectionDescriptor | undefined>(() => entry ? {
         ...entry, source: 'online', type: 'playlist', isOwned: false,
         name: config.welcomeText,

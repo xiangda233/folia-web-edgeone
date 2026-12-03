@@ -128,6 +128,8 @@ export const onlineFailureOf = (
     const thrown = error instanceof OnlineProviderError ? error : undefined;
     const status = detail.httpStatus ?? thrown?.httpStatus;
     const wait = detail.retryAfterMs ?? thrown?.retryAfterMs;
+    const sourceTimedOut = thrown?.code === 'network' && typeof thrown.cause === 'object' && thrown.cause !== null
+        && 'timedOut' in thrown.cause && thrown.cause.timedOut === true;
     const facts = withoutEmpty<OnlineFailureFacts>({
         // 点的名不在表里就是原因不明。
         case: detail.case === undefined ? undefined : Object.hasOwn(CASES, detail.case) ? detail.case : 'unknown',
@@ -140,7 +142,7 @@ export const onlineFailureOf = (
         signedOut: at.signedOut === true || detail.signedOut === true ? true : undefined,
         // 共用的代号是几个固定的词；一个 mod 自己造的错可以在这里放任何东西，只收字符串和数。
         errorCode: thrown ? codeText(thrown.code) as ProviderErrorCode | undefined : undefined,
-        timedOut: error instanceof OnlineRequestTimeout ? true : undefined,
+        timedOut: error instanceof OnlineRequestTimeout || sourceTimedOut ? true : undefined,
     });
     return withoutEmpty({ case: caseIdOf(facts), operation: at.operation, providerId: at.providerId, facts });
 };

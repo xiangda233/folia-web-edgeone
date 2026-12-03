@@ -750,6 +750,23 @@ describe('a request for audio or for a collection\'s tracks that fails', () => {
         warn.mockRestore();
     });
 
+    it.each(['playlist', 'album'] as const)('retains failure facts for %s details so callers can retry transient failures', async type => {
+        const error = new TypeError('Failed to fetch');
+        const describeFailure = vi.fn(() => ({ case: 'unreachable' as const, httpStatus: 502 }));
+        registerOnlineMusicProvider({
+            ...failing(describeFailure),
+            catalog: {
+                getPlaylistDetail: async () => { throw error; },
+                getAlbumDetail: async () => { throw error; },
+            },
+        });
+        await expect(omni.getCollectionDetail({ ...playlist, type })).rejects.toBe(error);
+        expect(describeFailure).toHaveBeenCalledWith('collection', error);
+        expect(onlineFailureOf({ operation: 'collection' }, { error })).toMatchObject({
+            case: 'unreachable', facts: { httpStatus: 502 },
+        });
+    });
+
     // A mod's omni audio hook could always give a URL where the provider gave none; a provider that throws keeps that.
     it('asks the mods\' audio hook for a source when the provider threw, and throws only when it gives none', async () => {
         registerOnlineMusicProvider(failing(() => null));
