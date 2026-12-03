@@ -2,15 +2,39 @@ import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAcc
 import { getPlaybackSongKey } from '../../utils/appPlaybackGuards';
 import type { SongResult } from '../../types';
 
+// Guest entry and playback share the identity verified during this page session.
+
+type GuestAccounts = Partial<ReturnType<typeof useOnlineProviderAccountStore.getState>['accounts']>;
+
 const providers = ['netease', 'qq', 'kugou'];
 export const guestFeatureEnabled = import.meta.env.VITE_FOLIA_GUEST_MODE === 'true'
     && typeof window !== 'undefined' && !(window as Window & { electron?: unknown }).electron;
 const allowed = new Set<string>();
-export const hasFullAccess = (accounts: ReturnType<typeof useOnlineProviderAccountStore.getState>['accounts']) =>
+const verifiedUsers = new Map<string, string>();
+
+// A background read changes freshness, not the signed-in identity. Forget it only when it leaves or changes.
+const rememberVerifiedUsers = ({ accounts }: { accounts: GuestAccounts }) => {
+    for (const id of providers) {
+        const account = accounts[id];
+        if (account?.status !== 'authenticated' || !account.user) {
+            verifiedUsers.delete(id);
+        } else if (account.freshness === 'fresh') {
+            verifiedUsers.set(id, String(account.user.id));
+        } else if (verifiedUsers.get(id) !== String(account.user.id)) {
+            verifiedUsers.delete(id);
+        }
+    }
+};
+if (guestFeatureEnabled) {
+    rememberVerifiedUsers(useOnlineProviderAccountStore.getState());
+    useOnlineProviderAccountStore.subscribe(rememberVerifiedUsers);
+}
+
+export const hasFullAccess = (accounts: GuestAccounts) =>
     !guestFeatureEnabled || providers.some(id => {
         const account = accounts[id];
         return account?.status === 'authenticated' && account.user != null
-            && account.freshness === 'fresh';
+            && (account.freshness === 'fresh' || verifiedUsers.get(id) === String(account.user.id));
     });
 export const useFullAccess = () => useOnlineProviderAccountStore(state => hasFullAccess(state.accounts));
 export const isGuest = () => !hasFullAccess(useOnlineProviderAccountStore.getState().accounts);
