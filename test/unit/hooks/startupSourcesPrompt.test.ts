@@ -35,19 +35,21 @@ vi.mock('@/mods/ipc', () => ipc);
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
-const mountGate = async () => {
+const mountGate = async (initiallyEnabled = true) => {
     const { useStartupExperienceGate } = await import('@/hooks/useStartupExperienceGate');
-    const Gate = () => {
-        useStartupExperienceGate();
+    const Gate = ({ enabled }: { enabled: boolean }) => {
+        useStartupExperienceGate(enabled);
         return null;
     };
     container = document.createElement('div');
     root = createRoot(container);
-    await act(async () => {
-        root!.render(React.createElement(Gate));
-    });
-    // The main process's answer, then the effect that opens the prompt.
-    await act(async () => { await Promise.resolve(); });
+    const render = async (enabled: boolean) => {
+        await act(async () => root!.render(React.createElement(Gate, { enabled })));
+        // The main process's answer, then the effect that opens the prompt.
+        await act(async () => { await Promise.resolve(); });
+    };
+    await render(initiallyEnabled);
+    return render;
 };
 
 beforeEach(() => {
@@ -71,6 +73,18 @@ describe('the sources page in the start sequence', () => {
         expect(ipc.getSourceStates).toHaveBeenCalledTimes(1);
         expect(usePlaybackEntryViewStore.getState().isPlaybackEntryViewPromptOpen).toBe(true);
         expect(usePlaybackEntryViewStore.getState().promptPages[0]).toBe('sources');
+    });
+
+    it('defers the startup sequence until the visitor finishes signing in', async () => {
+        flags.skipsStartupExperience = false;
+        const render = await mountGate(false);
+        const { usePlaybackEntryViewStore } = await import('@/stores/usePlaybackEntryViewStore');
+        expect(ipc.getSourceStates).not.toHaveBeenCalled();
+        expect(usePlaybackEntryViewStore.getState().isPlaybackEntryViewPromptOpen).toBe(false);
+        expect(localStorage.getItem('library_suite_prompt_seen')).toBeNull();
+        await render(true);
+        expect(ipc.getSourceStates).toHaveBeenCalledTimes(1);
+        expect(usePlaybackEntryViewStore.getState().isPlaybackEntryViewPromptOpen).toBe(true);
     });
 
     it('under ?skipStartup neither asks the main process nor opens anything', async () => {

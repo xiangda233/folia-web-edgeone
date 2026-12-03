@@ -91,7 +91,7 @@ const readLastSeenReleaseNotesVersion = (): string | null => (
  * imported folders that can no longer be reached. The prompt is gated by the playback
  * choice alone, so installs that answered the older single-page prompt are not asked again.
  */
-export const useStartupExperienceGate = () => {
+export const useStartupExperienceGate = (enabled = true) => {
     const lastSeenPonderVersion = useSettingsModalStore(state => state.lastSeenGuideVersion);
     const isPonderOnboardingOpen = useSettingsModalStore(state => state.isUserGuideModalOpen);
     const setIsPonderOnboardingOpen = useSettingsModalStore(state => state.setIsUserGuideModalOpen);
@@ -108,7 +108,7 @@ export const useStartupExperienceGate = () => {
     const appVersion = typeof __APP_VERSION__ === 'undefined' ? null : __APP_VERSION__;
 
     // Dev shortcut (devLaunchFlags.ts): nothing opens and nothing is marked seen, so turning it off brings the sequence back.
-    const nextStep = skipsStartupExperience ? null : resolveStartupExperienceStep({
+    const nextStep = !enabled || skipsStartupExperience ? null : resolveStartupExperienceStep({
         isCurrentRelease: Boolean(appVersion && USER_GUIDE_AUTO_OPEN_VERSION === appVersion),
         hasSeenPonder: lastSeenPonderVersion !== null,
         hasFinishedThisRelease: Boolean(appVersion && lastSeenPonderVersion === appVersion),
@@ -127,11 +127,11 @@ export const useStartupExperienceGate = () => {
     // asked under the dev shortcut: nothing opens and nothing is recorded, so a fresh profile runs no source until
     // one is switched in "Settings → Sources" (which counts as the answer).
     useEffect(() => {
-        if (!skipsStartupExperience) {
+        if (enabled && !skipsStartupExperience) {
             void loadSourcesOnboarding();
             void loadLocalFolderAccessCheck();
         }
-    }, []);
+    }, [enabled]);
 
     useEffect(() => {
         if (nextStep === 'release-notes') {
@@ -158,5 +158,5 @@ export const useStartupExperienceGate = () => {
         setIsReleaseNotesOpen(false);
     }, [appVersion]);
 
-    return { isReleaseNotesOpen, closeReleaseNotes };
+    return { isReleaseNotesOpen: enabled && isReleaseNotesOpen, closeReleaseNotes };
 };

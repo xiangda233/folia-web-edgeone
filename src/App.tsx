@@ -19,6 +19,7 @@ import ThemeQuickEditorHost from './components/panelTab/ThemeQuickEditor';
 import AppDialogs from './components/app/dialogs/AppDialogs';
 import { useProviderSignOut } from './components/app/dialogs/useProviderSignOut';
 import LoginHost from './components/login/LoginHost';
+import { useLoginWindowStore } from './components/login/loginWindowStore';
 import { useSettingsDialogModel } from './components/app/dialogs/useSettingsDialogModel';
 import AppOverlays from './components/app/overlays/AppOverlays';
 import SurfacePlaybackHost from './components/app/playback/surface/SurfacePlaybackHost';
@@ -330,7 +331,11 @@ export default function App() {
         window.electron?.setAutomixEnabled?.(automixEnabled && transitionMode === 'automix');
     }, [automixEnabled, transitionMode]);
 
-    const startupExperience = useStartupExperienceGate();
+    const fullAccess = useFullAccess();
+    const isLoginWindowOpen = useLoginWindowStore(state => state.isOpen);
+    // On the guest site, wait for a verified sign-in and let its success window finish first.
+    const startupEnabled = fullAccess && (!guestFeatureEnabled || !isLoginWindowOpen);
+    const startupExperience = useStartupExperienceGate(startupEnabled);
 
     useEffect(() => initializeSyncCoordinator(), []);
 
@@ -810,7 +815,6 @@ export default function App() {
         [activeProviderId],
     );
     useAccountReads();
-    const fullAccess = useFullAccess();
     const previousFullAccess = useRef(fullAccess);
     const {
         stageStatus,
@@ -3011,9 +3015,11 @@ export default function App() {
                 isDaylight={isDaylight}
                 onClose={startupExperience.closeReleaseNotes}
             />
-            <UserGuideModal theme={theme} />
-            <PlaybackEntryViewPrompt theme={theme} />
-            <LocalFolderAccessPrompt theme={theme} />
+            {startupEnabled && <>
+                <UserGuideModal theme={theme} />
+                <PlaybackEntryViewPrompt theme={theme} />
+                <LocalFolderAccessPrompt theme={theme} />
+            </>}
             {/* With 自动 AI 分词 on, segments a song that has no saved split by itself (issue #960). */}
             <AutoLyricSegmentationHost visualizerMode={visualizerMode} isLyricsLoading={isLyricsLoading} save={lyricSegmentationActions.save} />
             <TrackEndCountdownHost enabled={stageTrackPillOnScreen && nextUpTrack !== null} duration={displayDuration} />
