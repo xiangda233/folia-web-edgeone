@@ -1,3 +1,5 @@
+import { parseServerAudioCookie, projectServerAudio } from './neteaseServerAudio.mjs';
+
 // Public, read-only NetEase audio. No caller credentials or unlocking options reach the native API.
 export class NeteaseGuestError extends Error {
     constructor(stage, cause, reason = 'upstream-request') {
@@ -12,11 +14,11 @@ export class NeteaseGuestError extends Error {
 }
 
 /**
- * @param {{ api: any, playlistIds: string[], prepareAudio?: () => Promise<string>, realIP?: string, now?: () => number }} options
+ * @param {{ api: any, playlistIds: string[], prepareAudio?: () => Promise<string>, requestServerAudio?: (name: string, options: any) => Promise<any>, realIP?: string, now?: () => number }} options
  * realIP is a server-owned egress hint: upstream licensing answers differ by client region, so audio
  * requests from overseas hosts are attributed to the configured mainland address.
  */
-export function createNeteaseGuest({ api, playlistIds, prepareAudio, realIP, now = Date.now }) {
+export function createNeteaseGuest({ api, playlistIds, prepareAudio, requestServerAudio, realIP, now = Date.now }) {
     const allowedLists = new Set(playlistIds);
     let cached;
     let pending;
@@ -46,7 +48,8 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, realIP, now
         })().finally(() => { pending = undefined; });
         return pending;
     };
-    return async (route, params) => {
+    // The third argument is provided by the server adapter, never by HTTP parameters.
+    return async (route, params, serverAudioCookie = '') => {
         if (route === 'playlist/detail' || route === 'playlist/track/all') {
             if (!allowedLists.has(params.id)) return { status: 403, body: { code: 403, msg: 'Playlist not allowed' } };
             const options = { id: params.id, cookie: {}, timeout: 10000 };
@@ -70,6 +73,10 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, realIP, now
         if (realIP) options.realIP = realIP;
         if (route === 'lyric/new') return api.lyric_new(options);
         if (route === 'song/chorus') return api.song_chorus(options);
+        let ownerCookie;
+        try { ownerCookie = parseServerAudioCookie(serverAudioCookie); }
+        catch { throw new NeteaseGuestError('guest-audio-config', undefined, 'invalid-server-cookie'); }
+        if (ownerCookie && !requestServerAudio) throw new NeteaseGuestError('guest-audio-config', undefined, 'missing-audio-transport');
         // The dependency falls back to a process-global device ID unless one is supplied.
         // Use a server-owned ID, never caller cookies, and prepare only for allowed songs.
         if (prepareAudio) {
@@ -79,13 +86,19 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, realIP, now
                 throw new NeteaseGuestError('guest-key-init', error);
             }
         }
+        if (ownerCookie) options.cookie = { ...ownerCookie, ...options.cookie };
+        const requestAudio = async (name, input) => {
+            if (!ownerCookie) return api[name](input);
+            try { return projectServerAudio(await requestServerAudio(name, { ...input, cookie: { ...input.cookie } })); }
+            catch (error) { throw new NeteaseGuestError('guest-server-audio', error); }
+        };
         // Some cloud egress paths receive an empty 404 from XEAPI. Ask the regular standard-quality
         // endpoint only for that response; preserve usable previews and explicit upstream denials.
-        const answer = await api.song_url_v1(options);
+        const answer = await requestAudio('song_url_v1', options);
         const item = answer?.body?.data?.[0];
         if (Number(answer?.status) !== 200 || Number(answer?.body?.code) !== 200
             || Number(item?.code) !== 404 || item?.url) return answer;
-        return api.song_url({
+        return requestAudio('song_url', {
             id: params.id, br: 128000, https: true, unblock: false,
             cookie: options.cookie, timeout: 10000, ...(realIP ? { realIP } : {}),
         });

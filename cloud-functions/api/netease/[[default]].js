@@ -47,7 +47,7 @@ function parseCookie(value) {
     }
     return cookie;
 }
-export async function onRequest({ request }) {
+export async function onRequest({ request, env }) {
     const url = new URL(request.url);
     const prefix = '/api/netease/';
     if (!url.pathname.startsWith(prefix)) return json({ code: 404, msg: 'Not Found', data: null }, 404);
@@ -115,10 +115,22 @@ export async function onRequest({ request }) {
                     await ensureKey(api, guestDeviceId);
                     return guestDeviceId;
                 },
+                requestServerAudio: async (name, options) => {
+                    // Keep the owner's account out of the SDK's shared anonymous request closure.
+                    if (!['song_url_v1', 'song_url'].includes(name)) throw new Error('Invalid audio operation');
+                    const requestPath = require.resolve(pkg + '/util/request.js');
+                    delete require.cache[requestPath];
+                    const audioRequest = require(requestPath);
+                    const audioModule = require(pkg + '/module/' + name + '.js');
+                    return audioModule(options, async (uri, data, upstream = {}) => {
+                        if (upstream.crypto === 'xeapi') await ensureKey(api, options.cookie.deviceId);
+                        return audioRequest(uri, data, { ...upstream, timeout: 10000, randomCNIP: false, realIP, ip: '' });
+                    });
+                },
             });
             let result;
             try {
-                result = await guestHandler(route, params);
+                result = await guestHandler(route, params, env?.NETEASE_SERVER_COOKIE ?? process.env.NETEASE_SERVER_COOKIE ?? '');
             } catch (error) {
                 // Do not log raw upstream errors or credentials.
                 const stage = error instanceof NeteaseGuestError ? error.stage

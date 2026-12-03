@@ -8,7 +8,7 @@ Disable CDN caching and sensitive request logging for these API routes. QQ and W
 
 ## NetEase preview
 
-VITE_NETEASE_API_BASE=/api/netease. No QQ secret required for NetEase. The original browser page store retains its own credentials; same-origin requests send them in a header, and parameters in POST JSON. Do not log request headers or bodies. The adapter restricts routes and request options, initializes the upstream XEAPI public key lazily, and uses a fresh request closure for each invocation. The build patches the pinned dependency's error dumps. No shared account cookie store is introduced. Test cloudsearch, QR login, playback and lyrics before public use; upstream module globals, temporary files and logging require further multi-user security review. No access restrictions are bypassed.
+VITE_NETEASE_API_BASE=/api/netease. No QQ secret required for NetEase. The original browser page store retains its own credentials; same-origin requests send them in a header, and parameters in POST JSON. Do not log request headers or bodies. The adapter restricts routes and request options, initializes the upstream XEAPI public key lazily, and uses a fresh request closure for each invocation. The build patches the pinned dependency's error dumps. An optional server-only guest audio credential is described below; it is never stored in the browser. Test cloudsearch, QR login, playback and lyrics before public use; upstream module globals, temporary files and logging require further multi-user security review. No access restrictions are bypassed.
 
 ### Origin guard v2
 
@@ -20,7 +20,21 @@ VITE_KUGOU_API_BASE=/api/kugou. The pinned SDK runs in lite mode without a liste
 
 ## Guest collection (initial UI integration)
 
-Edit `src/extensions/guest/public-playlists.json` and redeploy. Example entry: `{"providerId":"netease","id":"123456","name":"Actual playlist title"}`. Supported provider IDs: netease, qq, kugou. Use only publicly accessible playlists and authorized playback; no owner credentials. Empty configuration shows only the original login entry. EdgeOne build enables the feature; other builds retain the upstream mode.
+Edit `src/extensions/guest/public-playlists.json` and redeploy. Example entry: `{"providerId":"netease","id":"123456","name":"Actual playlist title"}`. Supported provider IDs: netease, qq, kugou. Use only publicly accessible playlists and authorized playback. Credentials never belong in this public configuration. Empty configuration shows only the original login entry. EdgeOne build enables the feature; other builds retain the upstream mode.
+
+### 可选：游客使用服务器网易云账号取流
+
+1. 在自己的网易云网页版登录后，打开浏览器开发者工具的“应用 / 存储 → Cookie”，找到 `music.163.com` 的 `MUSIC_U`，只复制它的值。
+2. 在 EdgeOne 项目的环境变量中新增 `NETEASE_SERVER_COOKIE`，值填写 `MUSIC_U=刚才复制的值`。如需要，可追加 `; __csrf=自己的对应值`。不要加 `VITE_` 前缀，不要填进网页设置、公开歌单 JSON 或 GitHub。不要把 Cookie 发给其他人。
+3. 选择实际部署使用的环境，保存后创建新部署；旧部署不会自动读取新的环境变量。运行时从 `context.env` 读取，独立 Node 本地部署也支持 `process.env`。
+4. 用无痕窗口进入部署后的网站，以游客身份播放公开歌单中的歌曲。分别确认是否有音频、是否标记试听、是否能播放到 30 秒之后及接近歌曲结尾。平台只返回试听或拒绝时，网站保留该结果。
+5. 停用时删除变量或置空，然后重新部署；登录过期时替换 `MUSIC_U` 再部署。
+
+此配置仅用于已通过公开歌单白名单校验的 `song/url/v1` 和 `song/url`，固定标准音质。读取歌单、歌词及副歌不带此账号；登录、退出、收藏、歌单增删等操作不会自动使用此账号。自行登录的用户继续使用自己的凭据。服务器取流使用独立请求闭包，响应仅包含播放字段及试听标记，不返回账号、Cookie、上游响应头或错误原文。
+
+未配置时保持匿名取流。格式错误的配置会让游客取流失败，并只记录固定的 `guest-audio-config` 阶段。实际可播放范围仍由平台、账号状态和云端网络决定；本配置不保证解决海外出口的拒绝响应。当前没有新增分布式限流，上线公开访问前应在平台侧配置请求频率与资源用量控制。
+
+参考：[EdgeOne 构建和环境变量说明](https://pages.edgeone.ai/document/build-guide)、[Node.js 云函数 context.env](https://pages.edgeone.ai/document/node-functions)。
 
 This is an initial client-side UI and playback-entry restriction, not server-side authorization. Direct API calls remain governed by existing adapters. Provider login freshness, logout, navigation, queue handling and build require preview testing before production.
 
