@@ -1,8 +1,8 @@
-import { createNeteaseGuest } from '../../_shared/neteaseGuest.mjs';
+import { createNeteaseGuest, NeteaseGuestError } from '../../_shared/neteaseGuest.mjs';
 import guestConfig from '../../_shared/neteaseGuestConfig.mjs';
 import { allowOrigin } from '../../_shared/originGuard.mjs';
 import { createRequire } from 'node:module';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -15,6 +15,7 @@ const pkg = '@neteasecloudmusicapienhanced/api';
 const keyPath = join(tmpdir(), 'xeapi_public_key');
 let keyPending;
 let guestHandler;
+let guestDeviceId;
 process.env.ENABLE_GENERAL_UNBLOCK = 'false';
 const json = (body, status = 200) => Response.json(body, { status, headers: {
     'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
@@ -102,26 +103,23 @@ export async function onRequest({ request }) {
             if (!accountVerified) return json({ code: 401, msg: 'NetEase account verification failed' }, 401);
         }
         if (restricted && !accountVerified) {
-            guestHandler ??= createNeteaseGuest({ api, playlistIds: guestConfig });
-            // The native package entry point does not perform the standalone server's XEAPI
-            // bootstrap. Prepare the key before its audio request, even on a cold function.
+            guestHandler ??= createNeteaseGuest({
+                api,
+                playlistIds: guestConfig,
+                prepareAudio: async () => {
+                    guestDeviceId ||= randomBytes(20).toString('hex').toUpperCase();
+                    await ensureKey(api, guestDeviceId);
+                    return guestDeviceId;
+                },
+            });
             let result;
-            const audioRoute = route === 'song/url/v1' || route === 'song/url';
-            if (audioRoute) {
-                try {
-                    globalThis.deviceId ||= randomBytes(20).toString('hex').toUpperCase();
-                    await ensureKey(api, globalThis.deviceId);
-                } catch {
-                    console.warn('[NetEase guest] XEAPI initialization failed');
-                    return json({ code: 502, msg: 'NetEase guest XEAPI initialization failed', stage: 'guest-key-init' }, 502);
-                }
-            }
             try {
                 result = await guestHandler(route, params);
             } catch (error) {
-                // Report only a fixed classification, never raw upstream errors or credentials.
-                const missingKey = error instanceof Error && error.message === 'xeapi public key is missing';
-                const stage = missingKey ? 'guest-key-missing' : 'guest-native-request';
+                // Do not log raw upstream errors or credentials.
+                const stage = error instanceof NeteaseGuestError ? error.stage
+                    : error instanceof Error && error.message === 'xeapi public key is missing' ? 'guest-key-missing'
+                    : 'guest-native-request';
                 console.warn('[NetEase guest] ' + stage);
                 return json({ code: 502, msg: 'NetEase guest request failed', stage }, 502);
             }

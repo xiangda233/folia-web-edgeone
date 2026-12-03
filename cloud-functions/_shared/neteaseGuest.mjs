@@ -1,5 +1,12 @@
 // Public, read-only NetEase audio. No caller credentials or unlocking options reach the native API.
-export function createNeteaseGuest({ api, playlistIds, now = Date.now }) {
+export class NeteaseGuestError extends Error {
+    constructor(stage, cause) {
+        super(stage, { cause });
+        this.stage = stage;
+    }
+}
+
+export function createNeteaseGuest({ api, playlistIds, prepareAudio, now = Date.now }) {
     const allowedLists = new Set(playlistIds);
     let cached;
     let pending;
@@ -35,11 +42,26 @@ export function createNeteaseGuest({ api, playlistIds, now = Date.now }) {
         }
         if (!['song/url/v1', 'song/url', 'lyric/new', 'song/chorus'].includes(route)) return null;
         if (!/^\d{1,20}$/.test(params.id || '')) return { status: 400, body: { code: 400 } };
-        if (!(await snapshot()).has(params.id)) return { status: 403, body: { code: 403, msg: 'Song not allowed' } };
+        let allowedSongs;
+        try {
+            allowedSongs = await snapshot();
+        } catch (error) {
+            throw new NeteaseGuestError('guest-playlist-snapshot', error);
+        }
+        if (!allowedSongs.has(params.id)) return { status: 403, body: { code: 403, msg: 'Song not allowed' } };
         const options = { id: params.id, level: 'standard', https: true, unblock: false, cookie: {}, timeout: 10000 };
         if (route === 'lyric/new') return api.lyric_new(options);
         if (route === 'song/chorus') return api.song_chorus(options);
-        // Same native call as the locally working visitor service. No arbitrary caller parameters.
+        // The dependency falls back to a process-global device ID unless one is supplied.
+        // Use a server-owned ID, never caller cookies, and prepare only for allowed songs.
+        if (prepareAudio) {
+            try {
+                options.cookie = { deviceId: await prepareAudio() };
+            } catch (error) {
+                throw new NeteaseGuestError('guest-key-init', error);
+            }
+        }
+        // No arbitrary caller parameters or unlocking options.
         return api.song_url_v1(options);
     };
 }
