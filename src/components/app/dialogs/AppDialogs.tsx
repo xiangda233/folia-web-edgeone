@@ -13,9 +13,10 @@ import { countRender } from '../../../dev/renderCount';
 // Centralized app-level dialog and toast renderer for the player shell.
 type AppDialogsProps = {
     model: AppDialogsModel;
+    belowGuestToolbar?: boolean;
 };
 
-const AppDialogs: React.FC<AppDialogsProps> = ({ model }) => {
+const AppDialogs: React.FC<AppDialogsProps> = ({ model, belowGuestToolbar = false }) => {
     countRender('AppDialogs');
     const { statusToast, lyricMatchDialog, unavailableReplacementDialog, settingsDialog, wallpaperEntryConfirmDialog } = model;
     // The settings window is the largest tree the app mounts at a click. Read deferred, it is
@@ -27,7 +28,11 @@ const AppDialogs: React.FC<AppDialogsProps> = ({ model }) => {
     return (
         <>
             {createPortal(
-                <div className="pointer-events-none fixed inset-x-0 top-[30px] z-[210] grid justify-items-center px-4">
+                <div className={`pointer-events-none fixed inset-x-0 z-[210] grid justify-items-center px-4 ${
+                    belowGuestToolbar
+                        ? 'top-[calc(7.5rem+env(safe-area-inset-top))] sm:top-[calc(4.5rem+env(safe-area-inset-top))]'
+                        : 'top-[30px]'
+                }`}>
                     <AnimatePresence>
                         {statusToast && <StatusToast key={statusToast.toastKey} toast={statusToast} />}
                     </AnimatePresence>

@@ -3008,7 +3008,7 @@ export default function App() {
                 onQueryCommit={commandPalette.commitQuery}
             />}
 
-            <AppDialogs model={appDialogsModel} />
+            <AppDialogs model={appDialogsModel} belowGuestToolbar={!fullAccess && shouldShowHomeSurface} />
             {/* 登录窗口挂在最外层：每个资料库界面（网格、Bravais、文本）都用 openLoginWindow 打开同一个窗口。 */}
             <LoginHost account={accountController} />
             {signOutDialog}
