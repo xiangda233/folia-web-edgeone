@@ -9,8 +9,9 @@ import { segmentLyricsWithAi } from '@/services/lyricSegmentationAi';
 
 // test/unit/services/aiTextRequests.test.ts
 // What the window sends for each AI ask (a theme from lyrics, a lyric segmentation), on each way
-// out: the desktop bridge, and our own web routes for each service. Recorded with a fake bridge and
-// a fake fetch; no request leaves the test. The third ask, the connection test, is in
+// out: the desktop bridge and browser-local DeepSeek on web. The OBS overlay keeps its deployment
+// route as a fallback. Recorded with a fake bridge and a fake fetch; no request leaves the test. The
+// third ask, the connection test, is in
 // test/unit/settings/aiConnectionTestBridge.test.ts.
 
 const mainProcessClient = createRequire(import.meta.url)('../../../electron/aiTextClient.cjs');
