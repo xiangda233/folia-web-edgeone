@@ -24,7 +24,7 @@ export {
  * DeepSeek key. The settings form and the app's AI consumers share this service boundary.
  */
 
-/** Our web route for the theme ask, one per service. */
+/** OBS fallback routes for deployments that still use a server-configured AI provider. */
 const THEME_ROUTES: Record<WebAiProvider, string> = {
   gemini: '/api/generate-theme',
   openai: '/api/generate-theme_openai',
@@ -78,9 +78,8 @@ export interface ObsAiConfig {
   provider: WebAiProvider;
 }
 
-// OBS-overlay variant of generateThemeFromLyrics: keyless (the endpoint uses its own server env
-// key), abortable, and with no Electron branch since the overlay is web-only. Used per song by the
-// overlay; the caller falls back to the builtin theme if it rejects.
+// OBS-overlay variant of generateThemeFromLyrics: uses this browser's DeepSeek key when configured;
+// otherwise it can use the deployment's server-configured provider. It is abortable and web-only.
 export const generateObsThemeFromLyrics = async (
   lyricsText: string,
   options: { isPureMusic?: boolean; songTitle?: string } | undefined,
