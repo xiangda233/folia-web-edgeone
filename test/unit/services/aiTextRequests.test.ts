@@ -37,11 +37,19 @@ const jsonAnswer = (body: unknown, status = 200) => () => new Response(JSON.stri
     headers: { 'Content-Type': 'application/json' },
 });
 
-/** The web page: no desktop bridge, the service chosen by the deployment, a stored intensity. */
-const stubWebWindow = (aiProvider: 'gemini' | 'openai', extra: Record<string, unknown> = {}) => {
+/** The web page: a stored animation intensity and, when requested, a browser-local DeepSeek key. */
+const stubWebWindow = (aiProvider: 'gemini' | 'openai', extra: Record<string, unknown> = {}, withDeepSeek = false) => {
     vi.stubGlobal('window', {
         __FOLIA_RUNTIME_CONFIG__: { aiProvider },
-        localStorage: { getItem: (key: string) => (key === 'theme_animation_intensity' ? 'calm' : null) },
+        localStorage: {
+            getItem: (key: string) => {
+                if (key === 'theme_animation_intensity') return 'calm';
+                if (key === 'folia_web_deepseek_ai_v1' && withDeepSeek) {
+                    return JSON.stringify({ apiKey: 'test-deepseek-key', apiUrl: 'https://api.deepseek.com', model: 'deepseek-flash' });
+                }
+                return null;
+            },
+        },
         ...extra,
     });
 };
@@ -68,39 +76,41 @@ describe('a theme from lyrics', () => {
         });
     });
 
-    it.each([
-        ['gemini', '/api/generate-theme'],
-        ['openai', '/api/generate-theme_openai'],
-    ] as const)('on the web with %s posts to %s', async (aiProvider, route) => {
-        stubWebWindow(aiProvider);
-        const requests = recordFetch(jsonAnswer(THEME_ANSWER));
+    it('on the web sends the theme request directly to DeepSeek with the browser-stored key', async () => {
+        stubWebWindow('gemini', {}, true);
+        const requests = recordFetch(jsonAnswer({
+            model: 'deepseek-flash',
+            choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(THEME_ANSWER) } }],
+        }));
 
         const theme = await generateThemeFromLyrics('la la la', { isPureMusic: true, songTitle: 'Song' });
 
-        expect(requests).toEqual([{
-            url: route,
-            init: {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ lyricsText: 'la la la', isPureMusic: true, songTitle: 'Song' }),
-            },
-        }]);
-        // The stored animation intensity is put on the answer on this route.
+        expect(requests).toHaveLength(1);
+        expect(requests[0].url).toBe('https://api.deepseek.com/chat/completions');
+        expect(requests[0].init).toMatchObject({
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-deepseek-key' },
+        });
+        const body = JSON.parse(String(requests[0].init.body));
+        expect(body).toMatchObject({
+            model: 'deepseek-flash',
+            thinking: { type: 'disabled' },
+            response_format: { type: 'json_object' },
+        });
+        expect(body.messages[1].content).toContain('Pure instrumental: yes');
         expect(theme).toMatchObject({
-            light: { name: 'Dawn', backgroundColor: '#fff8e7', animationIntensity: 'calm' },
-            dark: { name: 'Night', backgroundColor: '#101820', animationIntensity: 'calm' },
+            light: { name: 'Dawn', backgroundColor: '#fff8e7', animationIntensity: 'calm', provider: 'DeepSeek' },
+            dark: { name: 'Night', backgroundColor: '#101820', animationIntensity: 'calm', provider: 'DeepSeek' },
         });
     });
 
-    it('on the web fails with the message the route answered', async () => {
+    it('on the web requires a browser-stored DeepSeek key and does not send the key to a Folia route', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         stubWebWindow('gemini');
+        const requests = recordFetch(jsonAnswer({}));
 
-        recordFetch(jsonAnswer({ error: 'Server configuration error' }, 500));
-        await expect(generateThemeFromLyrics('la la la')).rejects.toThrow('Server configuration error');
-
-        recordFetch(jsonAnswer({}, 500));
-        await expect(generateThemeFromLyrics('la la la')).rejects.toThrow('Failed to generate theme');
+        await expect(generateThemeFromLyrics('la la la')).rejects.toThrow('DeepSeek API Key is not configured');
+        expect(requests).toEqual([]);
     });
 
     it('fails with the bridge\'s own error on the desktop', async () => {
@@ -174,34 +184,39 @@ describe('a lyric segmentation', () => {
         expect(result).toEqual({ boundaries: [['la ', 'la'], ['do ', 're']], appliedCount: 2, failures: [] });
     });
 
-    it('on the web posts the lines to /api/segment-lyrics, with the caller\'s abort signal', async () => {
-        vi.stubGlobal('window', {});
-        // A null row is a line the server rejected; it keeps the default split.
-        const requests = recordFetch(jsonAnswer({ lines: [['la ', 'la'], null] }));
+    it('on the web sends lyric segmentation directly to DeepSeek and preserves the abort signal', async () => {
+        stubWebWindow('gemini', {}, true);
+        // A null row is a line the model could not segment; it keeps the default split.
+        const requests = recordFetch(jsonAnswer({
+            model: 'deepseek-flash',
+            choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ lines: [['la ', 'la'], null] }) } }],
+        }));
         const { signal } = new AbortController();
 
         const result = await segmentLyricsWithAi(['la la', 'do re'], { signal });
 
         expect(requests).toHaveLength(1);
-        expect(requests[0].url).toBe('/api/segment-lyrics');
-        expect(requests[0].init).toEqual({
+        expect(requests[0].url).toBe('https://api.deepseek.com/chat/completions');
+        expect(requests[0].init).toMatchObject({
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lines: ['la la', 'do re'] }),
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-deepseek-key' },
             signal,
         });
-        expect(requests[0].init.signal).toBe(signal);
+        const body = JSON.parse(String(requests[0].init.body));
+        expect(body).toMatchObject({
+            model: 'deepseek-flash',
+            thinking: { type: 'disabled' },
+            response_format: { type: 'json_object' },
+        });
         expect(result).toEqual({ boundaries: [['la ', 'la'], null], appliedCount: 1, failures: [] });
     });
 
-    it('on the web fails with the message the route answered, or a fixed one', async () => {
+    it('on the web requires a browser-stored DeepSeek key before segmentation', async () => {
         vi.stubGlobal('window', {});
+        const requests = recordFetch(jsonAnswer({}));
 
-        recordFetch(jsonAnswer({ error: 'GEMINI_API_KEY is not configured' }, 500));
-        await expect(segmentLyricsWithAi(['la la'])).rejects.toThrow('GEMINI_API_KEY is not configured');
-
-        recordFetch(() => new Response('<html>bad gateway</html>', { status: 502 }));
-        await expect(segmentLyricsWithAi(['la la'])).rejects.toThrow('Failed to segment lyrics');
+        await expect(segmentLyricsWithAi(['la la'])).rejects.toThrow('DeepSeek API Key is not configured');
+        expect(requests).toEqual([]);
     });
 
     it('refuses an answer that does not cover every line, from the bridge or from the route', async () => {
