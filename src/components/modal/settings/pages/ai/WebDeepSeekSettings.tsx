@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
     DEFAULT_DEEPSEEK_API_URL,
     DEFAULT_DEEPSEEK_MODEL,
+    isValidWebDeepSeekApiUrl,
     readStoredWebDeepSeekConfig,
     saveStoredWebDeepSeekConfig,
     testWebDeepSeekConnection,
@@ -34,7 +35,7 @@ const WebDeepSeekSettings: React.FC = () => {
     }, [apiKey, apiUrl, model, hasSavedKey]);
 
     const effectiveKey = apiKey.trim() || stored?.apiKey || '';
-    const canConnect = Boolean(effectiveKey && apiUrl.trim() && model.trim());
+    const canConnect = Boolean(effectiveKey && model.trim() && isValidWebDeepSeekApiUrl(apiUrl));
 
     const save = () => {
         const next: WebDeepSeekConfig = {
