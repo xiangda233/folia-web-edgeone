@@ -201,7 +201,7 @@ export const generateWebDeepSeekTheme = async (
     return theme;
 };
 
-export const segmentWebDeepSeekLyrics = async (lines: string[], signal?: AbortSignal): Promise<string[][]> => {
+export const segmentWebDeepSeekLyrics = async (lines: string[], signal?: AbortSignal): Promise<unknown> => {
     const config = readStoredWebDeepSeekConfig();
     if (!config) throw new Error('DeepSeek API Key is not configured. 请先前往 AI 服务设置填写 API Key。');
     if (!Array.isArray(lines) || lines.length === 0) throw new Error('Missing lines');
