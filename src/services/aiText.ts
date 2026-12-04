@@ -134,10 +134,6 @@ export const requestLyricSegmentation = async (lines: string[], signal?: AbortSi
     return bridge.segmentLyrics(lines);
   }
 
-  if (readStoredWebDeepSeekConfig()) {
-    return segmentWebDeepSeekLyrics(lines, signal);
-  }
-
   return segmentWebDeepSeekLyrics(lines, signal);
 };
 
