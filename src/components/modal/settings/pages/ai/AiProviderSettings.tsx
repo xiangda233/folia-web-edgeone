@@ -5,25 +5,26 @@ import { AI_PROVIDER_PRESETS, inferAiProviderFromUrl, modelAlwaysThinks, resolve
 import { openAIEndpointOf } from '../../../../../utils/openAIEndpoint';
 import { Button, Group, NumberField, Reveal, Row, Select, TextField, Toggle, Value, option, parseNumberText, type SettingsGroupDef, type SettingsOptionDef } from '../../kit';
 import { AiConnectionTestReply, AiConnectionTestStatus, useAiConnectionTest } from '../AiConnectionTest';
-import { useSettingsPage, type AiApiKeyName, type ElectronSettingsState } from '../settingsPageContext';
+import type { AiApiKeyName } from '../settingsPageContext';
+import { useAiSettingsController } from './useAiSettingsController';
+import { isValidBrowserAiSettings } from '../../../../../services/aiText';
 import { AiModelPicker } from './AiModelPicker';
-import WebDeepSeekSettings from './WebDeepSeekSettings';
 
 // One AI connection for the whole app — song themes and anything else that
 // asks services/aiText. The group id stays `electronSettings`: commands and links name that anchor.
 // It has a page of its own, so it shows open rather than folded into one row.
 const AI: SettingsGroupDef = { id: 'electronSettings', titleKey: 'options.aiServiceProviders' };
 const O = {
-    provider: option(AI, 'aiProvider', 'options.aiProvider', { electronOnly: true }),
-    endpoint: option(AI, 'aiEndpoint', 'options.aiEndpoint', { electronOnly: true }),
-    geminiKey: option(AI, 'geminiApiKey', 'options.geminiApiKey', { electronOnly: true }),
+    provider: option(AI, 'aiProvider', 'options.aiProvider'),
+    endpoint: option(AI, 'aiEndpoint', 'options.aiEndpoint'),
+    geminiKey: option(AI, 'geminiApiKey', 'options.geminiApiKey'),
     key: option(AI, 'openaiApiKey', 'options.aiApiKey'),
     url: option(AI, 'openaiApiUrl', 'options.aiApiUrl'),
     model: option(AI, 'openaiApiModel', 'options.aiModel'),
-    geminiModel: option(AI, 'geminiApiModel', 'options.aiModel', { electronOnly: true }),
-    temperature: option(AI, 'openaiApiTemperature', 'options.openaiApiTemperature', { electronOnly: true }),
-    stream: option(AI, 'openaiApiStream', 'options.openaiApiStream', { electronOnly: true }),
-    proxy: option(AI, 'useSystemProxyAI', 'options.useSystemProxyAI', { electronOnly: true }),
+    geminiModel: option(AI, 'geminiApiModel', 'options.aiModel'),
+    temperature: option(AI, 'openaiApiTemperature', 'options.openaiApiTemperature'),
+    stream: option(AI, 'openaiApiStream', 'options.openaiApiStream'),
+    proxy: option(AI, 'useSystemProxyAI', 'options.useSystemProxyAI'),
 };
 export const AI_SETTINGS_OPTIONS: SettingsOptionDef[] = Object.values(O);
 
@@ -63,9 +64,10 @@ const AiKeyField: React.FC<{ value: string; saved: boolean; onChange: (key: stri
     );
 };
 
-const ElectronAiProviderSettings: React.FC = () => {
+const AiProviderSettings: React.FC = () => {
     const { t } = useTranslation();
-    const { electronSettings: settings, setElectronSettings, onSaveElectronSettings, electronSaveStatus, savedAiApiKeys, savedOpenAIKeyEndpoint, onClearAiApiKey } = useSettingsPage().viewProps.desktop.model;
+    const controller = useAiSettingsController();
+    const { settings, setAi, save: onSaveElectronSettings, saveStatus: electronSaveStatus, savedKeys: savedAiApiKeys, savedEndpoint: savedOpenAIKeyEndpoint, clear: onClearAiApiKey, isElectron } = controller;
     const preset = resolveAiProviderPreset(settings);
     const gemini = preset.protocol === 'gemini';
     const keyName: AiApiKeyName = gemini ? 'GEMINI_API_KEY' : 'OPENAI_API_KEY';
@@ -80,12 +82,12 @@ const ElectronAiProviderSettings: React.FC = () => {
     const mismatchedEndpoint = !gemini && savedOpenAIKeyEndpoint && savedOpenAIKeyEndpoint !== openAIEndpointOf(apiUrl)
         ? savedOpenAIKeyEndpoint : null;
     const usableSavedKey = savedAiApiKeys[keyName] && !mismatchedEndpoint;
-    const setAi = (patch: Partial<ElectronSettingsState>) => setElectronSettings(previous => ({ ...previous, ...patch }));
     // Blank stands for the provider's default, Gemini's too: it is what is saved, so a later change of
     // default reaches settings that never picked a model.
     const model = (gemini ? settings.GEMINI_API_MODEL : settings.OPENAI_API_MODEL) || '';
     // A blank model is fine where the provider has a default one (old settings rely on it).
-    const connectionReady = Boolean(resolved.model) && (preset.id !== 'custom' || Boolean(apiUrl.trim()));
+    const connectionReady = Boolean(resolved.model) && (preset.id !== 'custom' || Boolean(apiUrl.trim()))
+        && (isElectron || isValidBrowserAiSettings({ ...settings, [keyName]: key.trim() || (usableSavedKey ? 'saved-key' : '') }));
     const payload: AiConnectionTestPayload = {
         provider: gemini ? 'gemini' : 'openai',
         presetId: preset.id,
@@ -94,6 +96,7 @@ const ElectronAiProviderSettings: React.FC = () => {
         model,
         stream: adapter.stream && settings.OPENAI_API_STREAM,
         useSystemProxy: settings.USE_SYSTEM_PROXY_FOR_AI,
+        ...(!isElectron ? { temperature: Number(settings.OPENAI_API_TEMPERATURE), revision: controller.revision } : {}),
     };
     const connection = useAiConnectionTest(payload, usableSavedKey);
     const selectProvider = (id: string) => {
@@ -120,7 +123,7 @@ const ElectronAiProviderSettings: React.FC = () => {
         ? previousProvider && previousProvider.id !== 'custom' && previousProvider.id !== adapter.id
             ? t('options.aiApiKeyOtherProviderDesc', { provider: previousProvider.label })
             : t('options.aiApiKeyEndpointMismatchDesc', { endpoint: mismatchedEndpoint })
-        : usableSavedKey ? t('options.aiApiKeySavedDesc') : undefined;
+        : usableSavedKey ? t(isElectron ? 'options.aiApiKeySavedDesc' : 'options.webAiKeySavedDesc') : undefined;
 
     // Sites: the one the address sends to. An address on none of them (a workspace domain, a Coding
     // Plan path, a site we do not list) is shown by its host in the picker, and in full under it,
@@ -183,8 +186,8 @@ const ElectronAiProviderSettings: React.FC = () => {
                     <Toggle checked={settings.OPENAI_API_STREAM} onChange={enabled => setAi({ OPENAI_API_STREAM: enabled })} />
                 </Row>
             </Reveal>
-            <Row option={O.proxy} hint={t('options.useSystemProxyAIDesc')}>
-                <Toggle checked={settings.USE_SYSTEM_PROXY_FOR_AI} onChange={enabled => setAi({ USE_SYSTEM_PROXY_FOR_AI: enabled })} />
+            <Row option={O.proxy} disabled={!isElectron} hint={t(isElectron ? 'options.useSystemProxyAIDesc' : 'options.webAiProxyDesc')}>
+                <Toggle checked={isElectron && settings.USE_SYSTEM_PROXY_FOR_AI} disabled={!isElectron} onChange={enabled => setAi({ USE_SYSTEM_PROXY_FOR_AI: enabled })} />
             </Row>
             <Row
                 label={connection.result && <AiConnectionTestStatus result={connection.result} />}
@@ -194,19 +197,19 @@ const ElectronAiProviderSettings: React.FC = () => {
                 <Button icon={Zap} tip={t('options.aiTestConnectionDesc')} onClick={() => void connection.run()} disabled={connection.running || !connectionReady}>
                     {t(connection.running ? 'options.aiTestRunning' : 'options.aiTestConnection')}
                 </Button>
+                {!isElectron && connection.running && <Button onClick={connection.cancel}>{t('options.webAiCancel')}</Button>}
                 <Button variant="primary" onClick={() => void onSaveElectronSettings()} disabled={electronSaveStatus === 'saving' || !connectionReady}>
                     {t(electronSaveStatus === 'saving' ? 'options.settingsSaving' : 'options.save')}
                 </Button>
             </Row>
             {/* 这一份是所有 AI 功能共用的，不是某一个风格自己的。 */}
             <Row notice={t('options.aiServiceDesc')} />
+            {!isElectron && <Row notice={t('options.webAiLocalStorage')} />}
+            {!isElectron && <Row notice={t('options.webAiCorsDesc')} />}
+            {!isElectron && (['glm', 'tencentcloud'].includes(adapter.id) || (adapter.id === 'qwen' && ['us', 'hongkong'].includes(site?.id ?? ''))) && <Row notice={t('options.webAiCorsRestricted', { endpoint: siteHost })} />}
+            {controller.error && <Row notice={controller.error} />}
         </Group>
     );
-};
-
-const AiProviderSettings: React.FC = () => {
-    const { isElectron } = useSettingsPage();
-    return isElectron ? <ElectronAiProviderSettings /> : <WebDeepSeekSettings />;
 };
 
 export default AiProviderSettings;

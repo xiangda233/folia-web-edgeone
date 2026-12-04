@@ -8,15 +8,17 @@ export const useAiModels = (payload: AiConnectionTestPayload, keySaved: boolean)
     const [suggested, setSuggested] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<AiModelListResult['errorKind'] | null>(null);
-    const identity = JSON.stringify([payload.provider, payload.presetId, payload.apiUrl, payload.apiKey, payload.useSystemProxy, keySaved]);
+    const identity = JSON.stringify([payload.provider, payload.presetId, payload.apiUrl, payload.apiKey, payload.useSystemProxy, payload.revision, keySaved]);
     const identityRef = useRef(identity);
     identityRef.current = identity;
     const requestRef = useRef(0);
+    const abortRef = useRef<AbortController | null>(null);
     const pendingRef = useRef<string | null>(null);
     const canLoad = canListAiModels() && Boolean(payload.apiKey.trim() || keySaved)
         && (payload.provider === 'gemini' || Boolean(payload.apiUrl?.trim()));
 
     useEffect(() => {
+        abortRef.current?.abort();
         requestRef.current += 1;
         pendingRef.current = null;
         setModels([]);
@@ -24,7 +26,7 @@ export const useAiModels = (payload: AiConnectionTestPayload, keySaved: boolean)
         setError(null);
         setLoading(false);
     }, [identity]);
-    useEffect(() => () => { requestRef.current += 1; }, []);
+    useEffect(() => () => { abortRef.current?.abort(); requestRef.current += 1; }, []);
 
     const load = async () => {
         if (!canLoad || pendingRef.current === identity) return;
@@ -34,7 +36,9 @@ export const useAiModels = (payload: AiConnectionTestPayload, keySaved: boolean)
         setError(null);
         let answer: AiModelListResult;
         try {
-            answer = await fetchAiModels(payload);
+            const controller = new AbortController();
+            abortRef.current = controller;
+            answer = await fetchAiModels(payload, controller.signal);
         } catch {
             answer = { ok: false, errorKind: 'network' };
         }

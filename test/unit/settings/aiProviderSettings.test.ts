@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type * as ReactI18next from 'react-i18next';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -6,7 +7,7 @@ import AiProviderSettings from '../../../src/components/modal/settings/pages/ai/
 import { SettingsPageContext, type ElectronSettingsState, type SettingsPageContextValue } from '../../../src/components/modal/settings/pages/settingsPageContext';
 
 // Exercises the actual form guards so custom credentials cannot reach a default endpoint.
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<typeof ReactI18next>(), useTranslation: () => ({ t: (key: string) => key }) }));
 let root: Root | null = null;
 let host: HTMLDivElement;
 const save = vi.fn().mockResolvedValue(undefined);

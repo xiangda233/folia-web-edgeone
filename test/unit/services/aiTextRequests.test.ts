@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import i18n from '../../../src/i18n/config';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import {
     generateObsThemeFromLyrics,
     generateThemeFromLyrics,
@@ -42,6 +43,7 @@ const jsonAnswer = (body: unknown, status = 200) => () => new Response(JSON.stri
 const stubWebWindow = (aiProvider: 'gemini' | 'openai', extra: Record<string, unknown> = {}, withDeepSeek = false) => {
     vi.stubGlobal('window', {
         __FOLIA_RUNTIME_CONFIG__: { aiProvider },
+        location: { origin: 'https://folia.example' },
         localStorage: {
             getItem: (key: string) => {
                 if (key === 'theme_animation_intensity') return 'calm';
@@ -53,7 +55,10 @@ const stubWebWindow = (aiProvider: 'gemini' | 'openai', extra: Record<string, un
         },
         ...extra,
     });
+    vi.stubGlobal('localStorage', window.localStorage);
 };
+
+beforeEach(async () => { await i18n.changeLanguage('en'); });
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -87,7 +92,7 @@ describe('a theme from lyrics', () => {
         const theme = await generateThemeFromLyrics('la la la', { isPureMusic: true, songTitle: 'Song' });
 
         expect(requests).toHaveLength(1);
-        expect(requests[0].url).toBe('https://api.deepseek.com/chat/completions');
+        expect(requests[0].url).toBe('https://api.deepseek.com/v1/chat/completions');
         expect(requests[0].init).toMatchObject({
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-deepseek-key' },
@@ -110,7 +115,7 @@ describe('a theme from lyrics', () => {
         stubWebWindow('gemini');
         const requests = recordFetch(jsonAnswer({}));
 
-        await expect(generateThemeFromLyrics('la la la')).rejects.toThrow('DeepSeek API Key is not configured');
+        await expect(generateThemeFromLyrics('la la la')).rejects.toThrow('AI API Key is not configured');
         expect(requests).toEqual([]);
     });
 
@@ -124,50 +129,34 @@ describe('a theme from lyrics', () => {
 });
 
 describe('a theme for the OBS overlay', () => {
-    it.each([
-        ['gemini', '/api/generate-theme'],
-        ['openai', '/api/generate-theme_openai'],
-    ] as const)('with %s posts to %s, with the caller\'s abort signal', async (provider, route) => {
-        stubWebWindow('gemini');
-        const requests = recordFetch(jsonAnswer(THEME_ANSWER));
-        const { signal } = new AbortController();
-
-        const theme = await generateObsThemeFromLyrics('la la la', { songTitle: 'Song' }, { provider }, signal);
-
-        expect(requests).toHaveLength(1);
-        expect(requests[0].url).toBe(route);
-        expect(requests[0].init).toEqual({
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lyricsText: 'la la la', songTitle: 'Song' }),
-            signal,
-        });
-        expect(requests[0].init.signal).toBe(signal);
-        expect(theme).toMatchObject({ light: { name: 'Dawn', animationIntensity: 'calm' }, dark: { name: 'Night' } });
+    it.each(['gemini', 'openai'] as const)('uses browser BYOK regardless of the old %s deployment setting', async provider => {
+        stubWebWindow('gemini', {}, true);
+        const requests = recordFetch(jsonAnswer({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(THEME_ANSWER) } }] }));
+        const theme = await generateObsThemeFromLyrics('la la la', { songTitle: 'Song' }, { provider });
+        expect(requests.map(request => request.url)).toEqual(['https://api.deepseek.com/v1/chat/completions']);
+        expect(JSON.parse(String(requests[0].init.body)).messages[1].content).toContain('Source snippet:');
+        expect(theme.light.name).toBe('Dawn');
     });
-
-    it('never uses the desktop bridge, and sends only the lyrics when it has no options', async () => {
+    it('never uses the desktop bridge in an OBS browser context', async () => {
         const generateTheme = vi.fn();
-        stubWebWindow('gemini', { electron: { generateTheme } });
-        const requests = recordFetch(jsonAnswer(THEME_ANSWER));
-
-        await generateObsThemeFromLyrics('la la la', undefined, { provider: 'gemini' });
-
+        stubWebWindow('gemini', { electron: { generateTheme } }, true);
+        const requests = recordFetch(jsonAnswer({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(THEME_ANSWER) } }] }));
+        await generateObsThemeFromLyrics('la', undefined, { provider: 'gemini' });
         expect(generateTheme).not.toHaveBeenCalled();
-        expect(requests.map(request => request.url)).toEqual(['/api/generate-theme']);
-        expect(requests[0].init.body).toBe(JSON.stringify({ lyricsText: 'la la la' }));
+        expect(requests[0].url).toContain('api.deepseek.com');
     });
-
-    it('fails with the route\'s message, or a fixed one when the answer is not JSON', async () => {
-        stubWebWindow('gemini');
-
-        recordFetch(jsonAnswer({ error: 'Server configuration error' }, 500));
-        await expect(generateObsThemeFromLyrics('la la la', undefined, { provider: 'gemini' }))
-            .rejects.toThrow('Server configuration error');
-
-        recordFetch(() => new Response('<html>bad gateway</html>', { status: 502 }));
-        await expect(generateObsThemeFromLyrics('la la la', undefined, { provider: 'gemini' }))
-            .rejects.toThrow('Failed to generate theme');
+    it('does not contact a deployment route when this browser has no key', async () => {
+        stubWebWindow('openai');
+        const requests = recordFetch(jsonAnswer(THEME_ANSWER));
+        await expect(generateObsThemeFromLyrics('la', undefined, { provider: 'openai' })).rejects.toThrow('API Key is not configured');
+        expect(requests).toEqual([]);
+    });
+    it('reports provider HTTP and malformed responses', async () => {
+        stubWebWindow('openai', {}, true);
+        recordFetch(jsonAnswer({ error: 'upstream unavailable' }, 503));
+        await expect(generateObsThemeFromLyrics('la', undefined, { provider: 'openai' })).rejects.toThrow('HTTP 503');
+        recordFetch(() => new Response('<html>bad gateway</html>'));
+        await expect(generateObsThemeFromLyrics('la', undefined, { provider: 'openai' })).rejects.toThrow('Invalid');
     });
 });
 
@@ -197,11 +186,11 @@ describe('a lyric segmentation', () => {
         const result = await segmentLyricsWithAi(['la la', 'do re'], { signal });
 
         expect(requests).toHaveLength(1);
-        expect(requests[0].url).toBe('https://api.deepseek.com/chat/completions');
+        expect(requests[0].url).toBe('https://api.deepseek.com/v1/chat/completions');
         expect(requests[0].init).toMatchObject({
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-deepseek-key' },
-            signal,
+            signal: expect.any(AbortSignal),
         });
         const body = JSON.parse(String(requests[0].init.body));
         expect(body).toMatchObject({
@@ -216,7 +205,7 @@ describe('a lyric segmentation', () => {
         vi.stubGlobal('window', {});
         const requests = recordFetch(jsonAnswer({}));
 
-        await expect(segmentLyricsWithAi(['la la'])).rejects.toThrow('DeepSeek API Key is not configured');
+        await expect(segmentLyricsWithAi(['la la'])).rejects.toThrow('AI API Key is not configured');
         expect(requests).toEqual([]);
     });
 
@@ -224,9 +213,9 @@ describe('a lyric segmentation', () => {
         vi.stubGlobal('window', { electron: { segmentLyrics: vi.fn().mockResolvedValue([['la ', 'la']]) } });
         await expect(segmentLyricsWithAi(['la la', 'do re'])).rejects.toThrow('Segmentation response did not cover every line');
 
-        vi.stubGlobal('window', {});
-        recordFetch(jsonAnswer({ lines: [['la ', 'la']] }));
-        await expect(segmentLyricsWithAi(['la la', 'do re'])).rejects.toThrow('Segmentation response did not cover every line');
+        stubWebWindow('gemini', {}, true);
+        recordFetch(jsonAnswer({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ lines: [['la ', 'la']] }) } }] }));
+        await expect(segmentLyricsWithAi(['la la', 'do re'])).rejects.toThrow('Segmentation response had 1 lines, expected 2');
     });
 });
 

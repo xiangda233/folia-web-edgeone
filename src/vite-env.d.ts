@@ -41,6 +41,9 @@ declare global {
     apiUrl?: string;
     model?: string;
     stream?: boolean;
+    temperature?: number;
+    /** Browser credential revision: invalidates model lists and connection tests. */
+    revision?: number;
     useSystemProxy?: boolean;
   }
 

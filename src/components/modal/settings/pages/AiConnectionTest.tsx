@@ -17,18 +17,21 @@ export const useAiConnectionTest = (payload: AiConnectionTestPayload, keySaved?:
     // Each click gets a number; a reply is only shown if it is still the latest one. Unmounting
     // (settings closed) bumps it too, so a late reply cannot land on a stale form.
     const requestSeqRef = React.useRef(0);
+    const abortRef = React.useRef<AbortController | null>(null);
 
     React.useEffect(() => () => {
+        abortRef.current?.abort();
         requestSeqRef.current += 1;
     }, []);
 
     // Editing the connection fields, switching provider, or saving or clearing the key makes an old
     // result misleading, so drop it (and any reply still in flight) when they change.
     React.useEffect(() => {
+        abortRef.current?.abort();
         requestSeqRef.current += 1;
         setRunning(false);
         setResult(null);
-    }, [payload.provider, payload.presetId, payload.apiKey, payload.apiUrl, payload.model, payload.stream, payload.useSystemProxy, keySaved]);
+    }, [payload.provider, payload.presetId, payload.apiKey, payload.apiUrl, payload.model, payload.stream, payload.useSystemProxy, payload.temperature, payload.revision, keySaved]);
 
     const run = async () => {
         if (running || !canRunAiConnectionTest()) {
@@ -40,7 +43,9 @@ export const useAiConnectionTest = (payload: AiConnectionTestPayload, keySaved?:
         setResult(null);
         let next: AiConnectionTestResult;
         try {
-            next = await runAiConnectionTest(payload);
+            const controller = new AbortController();
+            abortRef.current = controller;
+            next = await runAiConnectionTest(payload, controller.signal);
         } catch (error) {
             next = {
                 ok: false,
@@ -56,7 +61,14 @@ export const useAiConnectionTest = (payload: AiConnectionTestPayload, keySaved?:
         setRunning(false);
     };
 
-    return { running, result, run };
+    const cancel = () => {
+        abortRef.current?.abort();
+        requestSeqRef.current += 1;
+        setRunning(false);
+        setResult(null);
+    };
+
+    return { running, result, run, cancel };
 };
 
 export const AiConnectionTestStatus: React.FC<{ result: AiConnectionTestResult }> = ({ result }) => {

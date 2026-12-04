@@ -61,7 +61,7 @@ import { selectThemeSettingsSnapshot, useThemeSettingsStore } from '../../stores
 import { selectDesktopSettingsSnapshot, useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { useSettingsModalStore } from '../../stores/useSettingsModalStore';
 import { setNavidromeEnabledState, useLibraryStore } from '../../stores/useLibraryStore';
-import { hasStoredWebDeepSeekApiKey, WEB_DEEPSEEK_CONFIG_CHANGE_EVENT } from '../../services/webDeepSeek';
+import { hasWebAiKey, useWebAiSettingsStore } from '../../stores/useWebAiSettingsStore';
 
 const DEFAULT_OPENAI_TEMPERATURE = '0.7';
 
@@ -434,15 +434,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     const [cacheDirectoryIsDefault, setCacheDirectoryIsDefault] = useState(true);
     const [cacheDirectoryStatus, setCacheDirectoryStatus] = useState<'idle' | 'choosing'>('idle');
     const isElectronRuntime = typeof window !== 'undefined' && Boolean(window.electron);
-    const [webAiApiKeyConfigured, setWebAiApiKeyConfigured] = useState(hasStoredWebDeepSeekApiKey);
+    useWebAiSettingsStore(state => state.revision);
+    const webAiApiKeyConfigured = hasWebAiKey();
     const savedAiApiKey = savedElectronAiCredentials.AI_PROVIDER === 'openai'
         ? savedElectronAiCredentials.OPENAI_API_KEY
         : savedElectronAiCredentials.GEMINI_API_KEY;
-    useEffect(() => {
-        const refreshWebAiKeyStatus = () => setWebAiApiKeyConfigured(hasStoredWebDeepSeekApiKey());
-        window.addEventListener(WEB_DEEPSEEK_CONFIG_CHANGE_EVENT, refreshWebAiKeyStatus);
-        return () => window.removeEventListener(WEB_DEEPSEEK_CONFIG_CHANGE_EVENT, refreshWebAiKeyStatus);
-    }, []);
     const aiApiKeyStatus: 'loading' | 'configured' | 'missing' = !isElectronRuntime
         ? webAiApiKeyConfigured ? 'configured' : 'missing'
         : !electronSettingsLoaded

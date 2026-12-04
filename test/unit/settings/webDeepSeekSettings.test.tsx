@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
+import type * as ReactI18next from 'react-i18next';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { defaultAiSettings, saveWebAiSettings, readWebAiDocument, hasWebAiKey } from '../../../src/stores/useWebAiSettingsStore';
 import AiProviderSettings from '../../../src/components/modal/settings/pages/ai/AiProviderSettings';
 import { SettingsPageContext, type SettingsPageContextValue } from '../../../src/components/modal/settings/pages/settingsPageContext';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<typeof ReactI18next>(), useTranslation: () => ({ t: (key: string) => key }) }));
 
 let root: ReturnType<typeof createRoot> | null = null;
 let host: HTMLDivElement;
@@ -35,26 +37,63 @@ afterEach(async () => {
 });
 
 describe('web AI settings', () => {
-    it('restores the original Folia settings kit with DeepSeek-only fields', async () => {
+    it('restores the complete official form and original controls in the web build', async () => {
         await renderWeb();
 
         expect(host.textContent).toContain('options.aiServiceProviders');
         expect(host.textContent).toContain('options.aiApiKey');
-        expect(host.textContent).toContain('options.aiApiUrl');
+        expect(host.querySelector('[role=combobox]')).not.toBeNull();
         expect(host.textContent).toContain('options.aiModel');
-        expect(host.textContent).toContain('options.webDeepSeekLocalStorage');
+        expect(host.textContent).toContain('options.webAiLocalStorage');
         expect(host.textContent).toContain('options.aiProvider');
-        expect(host.textContent).toContain('DeepSeek');
+        expect(host.textContent).toContain('options.aiProvider_deepseek');
         expect(host.textContent).not.toContain('options.geminiApiKey');
         expect(buttons().find(button => button.textContent === 'options.aiTestConnection')?.disabled).toBe(true);
         expect(buttons().find(button => button.textContent === 'options.save')?.disabled).toBe(true);
     });
 
-    it('does not expose the desktop AI settings UI in the web branch', async () => {
+    it('retains temperature and streaming and disables the desktop proxy honestly', async () => {
         await renderWeb();
-
-        expect(host.textContent).not.toContain('options.useSystemProxyAI');
-        expect(host.textContent).not.toContain('options.openaiApiStream');
-        expect(host.textContent).not.toContain('options.openaiApiTemperature');
+        expect(host.textContent).toContain('options.openaiApiStream');
+        expect(host.textContent).toContain('options.openaiApiTemperature');
+        const switches = [...host.querySelectorAll<HTMLButtonElement>('[role=switch]')];
+        expect(switches).toHaveLength(2);
+        expect(switches.at(-1)?.disabled).toBe(true);
+        expect(host.textContent).toContain('options.webAiProxyDesc');
     });
+    it('clears a saved key and updates the shared availability status', async () => {
+        saveWebAiSettings({ ...defaultAiSettings('deepseek'), OPENAI_API_KEY: 'saved-test-key' });
+        await renderWeb();
+        expect(host.querySelector<HTMLInputElement>('input[type=password]')?.value).toBe('');
+        expect(hasWebAiKey()).toBe(true);
+        await act(async () => { buttons().find(button => button.textContent === 'options.aiApiKeyClear')!.click(); });
+        expect(hasWebAiKey()).toBe(false);
+        expect(buttons().find(button => button.textContent === 'options.save')?.disabled).toBe(true);
+    });
+    it('restores each providers saved model and key status after switching', async () => {
+        saveWebAiSettings({ ...defaultAiSettings('deepseek'), OPENAI_API_KEY: 'deep-key', OPENAI_API_MODEL: 'saved-deep-model' });
+        saveWebAiSettings({ ...defaultAiSettings('gemini'), GEMINI_API_KEY: 'gem-key', GEMINI_API_MODEL: 'gemini-saved' });
+        await renderWeb();
+        const provider = () => host.querySelector<HTMLButtonElement>('[role=combobox]')!;
+        const pick = async (name: string) => {
+            await act(async () => { provider().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
+            await act(async () => { [...document.querySelectorAll<HTMLElement>('[role=option]')].find(option => option.textContent === name)!.click(); });
+        };
+        await pick('options.aiProvider_deepseek');
+        expect(host.textContent).toContain('saved-deep-model');
+        expect(buttons().some(button => button.textContent === 'options.aiApiKeyClear')).toBe(true);
+        await pick('options.aiProvider_gemini');
+        expect(host.textContent).toContain('gemini-saved');
+        expect(readWebAiDocument().profiles.deepseek!.settings.OPENAI_API_KEY).toBe('deep-key');
+        expect(host.querySelector('[data-settings-row="openaiApiTemperature"]')?.closest('.st-unfold')?.hasAttribute('data-open')).toBe(false);
+    });
+    it('exposes and clears a migrated custom endpoint key in the official form', async () => {
+        localStorage.setItem('folia_web_deepseek_ai_v1', JSON.stringify({ apiKey: 'legacy-custom-key', apiUrl: 'https://custom.example/v1', model: 'custom-model' }));
+        await renderWeb();
+        expect(host.textContent).toContain('options.aiProvider_custom');
+        expect(buttons().find(button => button.textContent === 'options.save')?.disabled).toBe(false);
+        await act(async () => { buttons().find(button => button.textContent === 'options.aiApiKeyClear')!.click(); });
+        expect(hasWebAiKey()).toBe(false);
+    });
+
 });

@@ -1,0 +1,93 @@
+[
+  {
+    "provider": "anthropic",
+    "site": "default",
+    "status": 200,
+    "origin": "*",
+    "methods": "DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT"
+  },
+  {
+    "provider": "deepseek",
+    "site": "default",
+    "status": 200,
+    "origin": "https://folia-browser-check.example",
+    "methods": "GET"
+  },
+  {
+    "provider": "gemini",
+    "site": "default",
+    "status": 200,
+    "origin": "https://folia-browser-check.example",
+    "methods": "DELETE,GET,HEAD,OPTIONS,PATCH,POST,PUT"
+  },
+  {
+    "provider": "kimi",
+    "site": "cn",
+    "status": 204,
+    "origin": "https://folia-browser-check.example",
+    "methods": "GET"
+  },
+  {
+    "provider": "kimi",
+    "site": "global",
+    "status": 204,
+    "origin": "https://folia-browser-check.example",
+    "methods": "GET"
+  },
+  {
+    "provider": "mimo",
+    "site": "default",
+    "status": 200,
+    "origin": "*",
+    "methods": "GET"
+  },
+  {
+    "provider": "openai",
+    "site": "default",
+    "status": 200,
+    "origin": "*",
+    "methods": "DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT"
+  },
+  {
+    "provider": "qwen",
+    "site": "cn",
+    "status": 200,
+    "origin": "*",
+    "methods": "POST,GET"
+  },
+  {
+    "provider": "qwen",
+    "site": "singapore",
+    "status": 200,
+    "origin": "*",
+    "methods": "POST,GET"
+  },
+  {
+    "provider": "qwen",
+    "site": "us",
+    "status": 200,
+    "origin": "*",
+    "methods": "POST,GET"
+  },
+  {
+    "provider": "qwen",
+    "site": "hongkong",
+    "status": 401,
+    "origin": null,
+    "methods": null
+  },
+  {
+    "provider": "tencentcloud",
+    "site": "cn",
+    "status": 405,
+    "origin": null,
+    "methods": null
+  },
+  {
+    "provider": "tencentcloud",
+    "site": "global",
+    "status": 405,
+    "origin": null,
+    "methods": null
+  }
+]

@@ -80,7 +80,8 @@ describe('the connection test of the AI settings', () => {
         });
     });
 
-    it('does nothing where there is no desktop bridge', async () => {
+    it('does nothing in an incomplete desktop bridge', async () => {
+        (window as unknown as TestWindow).electron = {};
         await mount({ provider: 'gemini', apiKey: 'test-key' });
         await pressTest();
         expect(latest).toMatchObject({ running: false, result: null });

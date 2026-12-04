@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { applyImportedConfig, buildCurrentConfig, type ConfigThemeControls } from '@/components/modal/settings/pages/storage/visualConfigTransfer';
+import { defaultAiSettings, saveWebAiSettings, WEB_AI_STORAGE_KEY } from '@/stores/useWebAiSettingsStore';
+import { compressConfig } from '@/utils/appearanceCodec';
 import { useStageSettingsStore } from '@/stores/useStageSettingsStore';
 import { useLatticeSettingsStore } from '@/stores/useLatticeSettingsStore';
 import { useThemeSettingsStore } from '@/stores/useThemeSettingsStore';
@@ -142,5 +144,16 @@ describe('buildCurrentConfig', () => {
         const bare = buildCurrentConfig(theme, 'none');
         expect(bare.theme).toBeNull();
         expect([bare.songThemeAutoSwitchEnabled, bare.songThemeAutoGenerateEnabled]).toEqual([true, true]);
+    });
+});
+
+describe('browser AI credentials stay outside ordinary visual exports', () => {
+    it('exports neither provider settings nor saved keys in JSON or shortcode', () => {
+        saveWebAiSettings({ ...defaultAiSettings('deepseek'), OPENAI_API_KEY: 'private-export-sentinel' });
+        onTestFinished(() => localStorage.removeItem(WEB_AI_STORAGE_KEY));
+        const config = buildCurrentConfig(controls(), 'none');
+        expect(JSON.stringify(config)).not.toContain('private-export-sentinel');
+        expect(JSON.stringify(config)).not.toContain('OPENAI_API_KEY');
+        expect(compressConfig(config)).not.toContain('private-export-sentinel');
     });
 });

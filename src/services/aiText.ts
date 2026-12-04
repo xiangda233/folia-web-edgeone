@@ -1,158 +1,62 @@
-import { DualTheme } from "../types";
-import { applyStoredAnimationIntensityToDualTheme } from "./themePreferences";
-import { sanitizeDualTheme } from "./themeSanitizer";
-import { getWebAiProvider, type WebAiProvider } from "./runtimeConfig";
-import { generateWebDeepSeekTheme, readStoredWebDeepSeekConfig, segmentWebDeepSeekLyrics } from './webDeepSeek';
-export {
-  AI_PROVIDER_PRESETS,
-  inferAiProviderFromUrl,
-  modelAlwaysThinks,
-  resolveAiConnection,
-  resolveAiProviderPreset,
-  retiredModelHint,
-} from '../../shared/ai/providerRegistry.mjs';
+import type { DualTheme } from '../types';
+import type { WebAiProvider } from './runtimeConfig';
+import { applyStoredAnimationIntensityToDualTheme } from './themePreferences';
+import { sanitizeDualTheme } from './themeSanitizer';
+import { generateBrowserTheme, segmentBrowserLyrics, testBrowserAiConnection } from './ai/browserClient';
+import { listBrowserAiModels } from './ai/browserModels';
+import { BrowserAiError, resolveBrowserConnection } from './ai/browserConnection';
+import { hasWebAiKey } from '../stores/useWebAiSettingsStore';
+import type { AiSettings } from './ai/aiSettings';
+export { AI_PROVIDER_PRESETS, inferAiProviderFromUrl, modelAlwaysThinks, resolveAiConnection, resolveAiProviderPreset, retiredModelHint } from '../../shared/ai/providerRegistry.mjs';
+export type { AiSettings } from './ai/aiSettings';
 
-// src/services/aiText.ts
-
-/**
- * The window's one way out to the AI text services. The desktop build uses its existing Electron
- * bridge and encrypted main-process credentials. The web build uses the user's browser-stored
- * DeepSeek configuration for theme generation and lyric segmentation; the API key is sent directly
- * to the configured DeepSeek-compatible endpoint and is not posted to a Folia server route.
- *
- * The OBS overlay retains its deployment-configured route as a fallback when this browser has no
- * DeepSeek key. The settings form and the app's AI consumers share this service boundary.
- */
-
-/** OBS fallback routes for deployments that still use a server-configured AI provider. */
-const THEME_ROUTES: Record<WebAiProvider, string> = {
-  gemini: '/api/generate-theme',
-  openai: '/api/generate-theme_openai',
+// The one AI facade for settings, playback themes, word segmentation and OBS. Electron keeps its
+// credential/IPC executor; browsers use the official adapters with local BYOK and direct fetch.
+// No feature falls back to /api/generate-theme or /api/segment-lyrics deployment credentials.
+export const isMissingAiApiKeyError = (error: unknown): boolean => {
+    if (error instanceof BrowserAiError && error.kind === 'config') return true;
+    const message = error instanceof Error ? error.message : String(error ?? '');
+    return message === 'Server configuration error'
+        || (/(?:openai_api_key|gemini_api_key|deepseek_api_key|api key)/i.test(message)
+            && /(?:not configured|missing|configure)/i.test(message));
 };
 
-/** Anything that is not a service of the table goes to Gemini's route. */
-const themeRoute = (provider: WebAiProvider) => THEME_ROUTES[provider] ?? THEME_ROUTES.gemini;
-
-const getErrorMessage = (error: unknown) => {
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return String(error ?? '');
-};
-
-/** What our web theme routes answer when the deployment has no key; they say it for nothing else. */
-const WEB_ROUTE_WITHOUT_KEY = 'Server configuration error';
-
-export const isMissingAiApiKeyError = (error: unknown) => {
-  const message = getErrorMessage(error);
-  return message === WEB_ROUTE_WITHOUT_KEY
-    || /DeepSeek API Key is not configured/i.test(message)
-    || (/(?:openai_api_key|gemini_api_key|deepseek_api_key|api key)/i.test(message)
-      && /(?:not configured|missing|configure)/i.test(message));
+export const isValidBrowserAiSettings = (settings: AiSettings): boolean => {
+    try { resolveBrowserConnection(settings); return true; } catch { return false; }
 };
 
 export const generateThemeFromLyrics = async (
-  lyricsText: string,
-  options?: { isPureMusic?: boolean; songTitle?: string }
+    lyricsText: string,
+    options?: { isPureMusic?: boolean; songTitle?: string },
 ): Promise<DualTheme> => {
-  try {
-    // Check if running in Electron environment
-    if ((window as any).electron && typeof (window as any).electron.generateTheme === 'function') {
-      const dualTheme = await (window as any).electron.generateTheme(lyricsText, options);
-      return sanitizeDualTheme(dualTheme);
-    }
-
-    const dualTheme = await generateWebDeepSeekTheme(lyricsText, options);
-    return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme));
-
-  } catch (error) {
-    console.error("Failed to generate theme via API:", error);
-    throw error;
-  }
+    if (window.electron?.generateTheme) return sanitizeDualTheme(await window.electron.generateTheme(lyricsText, options));
+    return applyStoredAnimationIntensityToDualTheme(await generateBrowserTheme(lyricsText, options));
 };
 
-// The AI connection the web OBS overlay (Dynamic AI mode) generates a theme with. The overlay runs
-// in a separate browser context, so it takes an explicit provider instead of reading anything from
-// the app; the provider is selected by Docker runtime config or the Vite build fallback.
-export interface ObsAiConfig {
-  provider: WebAiProvider;
-}
-
-// OBS-overlay variant of generateThemeFromLyrics: uses this browser's DeepSeek key when configured;
-// otherwise it can use the deployment's server-configured provider. It is abortable and web-only.
+// Kept for the existing OBS configuration contract; all web AI uses the active browser profile.
+export interface ObsAiConfig { provider: WebAiProvider }
 export const generateObsThemeFromLyrics = async (
-  lyricsText: string,
-  options: { isPureMusic?: boolean; songTitle?: string } | undefined,
-  aiConfig: ObsAiConfig,
-  signal?: AbortSignal,
-): Promise<DualTheme> => {
-  if (readStoredWebDeepSeekConfig()) {
-    const dualTheme = await generateWebDeepSeekTheme(lyricsText, options ?? {});
-    return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme));
-  }
+    lyricsText: string,
+    options: { isPureMusic?: boolean; songTitle?: string } | undefined,
+    _aiConfig: ObsAiConfig,
+    signal?: AbortSignal,
+): Promise<DualTheme> => applyStoredAnimationIntensityToDualTheme(await generateBrowserTheme(lyricsText, options, signal));
 
-  const response = await fetch(themeRoute(aiConfig.provider), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lyricsText, ...(options ?? {}) }),
-    signal,
-  });
+export const isLyricSegmentationAiAvailable = (): boolean => typeof window !== 'undefined'
+    && (Boolean(window.electron?.segmentLyrics) || (!window.electron && hasWebAiKey()));
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error((errorData as { error?: string }).error || 'Failed to generate theme');
-  }
-
-  const dualTheme = await response.json();
-  return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme as DualTheme));
-};
-
-type SegmentationBridge = {
-  segmentLyrics?: (lines: string[]) => Promise<string[][]>;
-};
-
-const getSegmentationBridge = (): SegmentationBridge | null => {
-  if (typeof window === 'undefined') return null;
-  const bridge = (window as unknown as { electron?: SegmentationBridge }).electron;
-  return bridge && typeof bridge.segmentLyrics === 'function' ? bridge : null;
-};
-
-/** Whether an AI segmentation request can be made at all from this build. */
-export const isLyricSegmentationAiAvailable = (): boolean => (
-  typeof window !== 'undefined' && (Boolean(getSegmentationBridge()) || Boolean(readStoredWebDeepSeekConfig()))
+export const requestLyricSegmentation = (lines: string[], signal?: AbortSignal): Promise<unknown> => (
+    window.electron?.segmentLyrics ? window.electron.segmentLyrics(lines) : segmentBrowserLyrics(lines, signal)
 );
 
-/**
- * One segmentation request: the desktop build goes through IPC and the web build sends the
- * request directly to DeepSeek with the key stored in this browser. Resolves to the validated
- * boundaries; `signal` only reaches the web path because ipcRenderer.invoke cannot be cancelled.
- */
-export const requestLyricSegmentation = async (lines: string[], signal?: AbortSignal): Promise<unknown> => {
-  const bridge = getSegmentationBridge();
-  if (bridge?.segmentLyrics) {
-    return bridge.segmentLyrics(lines);
-  }
-
-  return segmentWebDeepSeekLyrics(lines, signal);
-};
-
-/** Whether model discovery can run here; saved credentials stay in the desktop main process. */
-export const canListAiModels = (): boolean => Boolean(window.electron?.listAiModels);
-
-/** Loads the current connection's models without exposing its saved key to the renderer. */
-export const fetchAiModels = (payload: AiConnectionTestPayload): Promise<AiModelListResult> => (
-  window.electron?.listAiModels
-    ? window.electron.listAiModels(payload)
-    : Promise.resolve({ ok: false, errorKind: 'config' })
+export const canListAiModels = (): boolean => typeof window !== 'undefined'
+    && (window.electron ? Boolean(window.electron.listAiModels) : typeof fetch === 'function');
+export const fetchAiModels = (payload: AiConnectionTestPayload, signal?: AbortSignal): Promise<AiModelListResult> => (
+    window.electron?.listAiModels ? window.electron.listAiModels(payload) : listBrowserAiModels(payload, signal)
 );
 
-/** Whether the connection test can run here. It is desktop only: there is no web route for it. */
-export const canRunAiConnectionTest = (): boolean => Boolean(window.electron?.testAiConnection);
-
-/**
- * Hands the unsaved values of the settings form to the main process, which sends one "hello" with
- * them and answers with what came back. Only where canRunAiConnectionTest() says yes.
- */
-export const runAiConnectionTest = (payload: AiConnectionTestPayload): Promise<AiConnectionTestResult> => (
-  window.electron!.testAiConnection(payload)
+export const canRunAiConnectionTest = (): boolean => typeof window !== 'undefined'
+    && (window.electron ? Boolean(window.electron.testAiConnection) : typeof fetch === 'function');
+export const runAiConnectionTest = (payload: AiConnectionTestPayload, signal?: AbortSignal): Promise<AiConnectionTestResult> => (
+    window.electron?.testAiConnection ? window.electron.testAiConnection(payload) : testBrowserAiConnection(payload, signal)
 );
