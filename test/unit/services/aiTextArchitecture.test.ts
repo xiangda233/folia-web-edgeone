@@ -30,6 +30,8 @@ const ALLOWED: Record<string, Kind[]> = {
     'src/vite-env.d.ts': ['bridge'],
     // Reads which service the web deployment chose (the build's VITE_AI_PROVIDER).
     'src/services/runtimeConfig.ts': ['setting'],
+    // Browser-side DeepSeek client: the one direct API endpoint used by the web BYOK path.
+    'src/services/webDeepSeek.ts': ['address'],
     // The settings form: it shows and stores the AI settings under their stored names, and shows
     // an example address as a placeholder.
     'src/components/modal/SettingsModal.tsx': ['setting'],
