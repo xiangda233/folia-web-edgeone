@@ -4251,6 +4251,7 @@ export default {
     "cacheClearing": "Menghapus...",
     "aiServiceProviders": "Penyedia dan kunci",
     "aiServiceDesc": "Berlaku untuk semua fitur AI: pembuatan tema AI dan apa pun yang memakai AI nanti.",
+    "webDeepSeekLocalStorage": "Versi web saat ini hanya mendukung DeepSeek. Kunci API disimpan di penyimpanan lokal browser ini dan permintaan dikirim langsung ke DeepSeek, bukan melalui server Folia. Menghapus data situs di browser juga akan menghapus kunci.",
     "aiProvider": "Penyedia AI",
     "useSystemProxyAI": "Gunakan Proxy Sistem untuk AI",
     "useSystemProxyAIDesc": "Rutekan permintaan AI secara ketat melalui proxy sistem.",
