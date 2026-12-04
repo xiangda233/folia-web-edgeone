@@ -124,11 +124,9 @@ export const isLyricSegmentationAiAvailable = (): boolean => (
 );
 
 /**
- * One segmentation request: the desktop build goes through IPC so it can use the model the user
- * configured in settings, and the web build posts to the deployment's own route because its
- * credentials live server-side. Resolves to the rows as they were answered; checking them against
- * the lines is the caller's. `signal` only reaches the web path; ipcRenderer.invoke cannot be
- * cancelled.
+ * One segmentation request: the desktop build goes through IPC and the web build sends the
+ * request directly to DeepSeek with the key stored in this browser. Resolves to the validated
+ * boundaries; `signal` only reaches the web path because ipcRenderer.invoke cannot be cancelled.
  */
 export const requestLyricSegmentation = async (lines: string[], signal?: AbortSignal): Promise<unknown> => {
   const bridge = getSegmentationBridge();
