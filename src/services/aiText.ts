@@ -2,6 +2,7 @@ import { DualTheme } from "../types";
 import { applyStoredAnimationIntensityToDualTheme } from "./themePreferences";
 import { sanitizeDualTheme } from "./themeSanitizer";
 import { getWebAiProvider, type WebAiProvider } from "./runtimeConfig";
+import { generateWebDeepSeekTheme, readStoredWebDeepSeekConfig, segmentWebDeepSeekLyrics } from './webDeepSeek';
 export {
   AI_PROVIDER_PRESETS,
   inferAiProviderFromUrl,
@@ -61,7 +62,8 @@ const WEB_ROUTE_WITHOUT_KEY = 'Server configuration error';
 export const isMissingAiApiKeyError = (error: unknown) => {
   const message = getErrorMessage(error);
   return message === WEB_ROUTE_WITHOUT_KEY
-    || (/(?:openai_api_key|gemini_api_key|api key)/i.test(message)
+    || /DeepSeek API Key is not configured/i.test(message)
+    || (/(?:openai_api_key|gemini_api_key|deepseek_api_key|api key)/i.test(message)
       && /(?:not configured|missing|configure)/i.test(message));
 };
 
@@ -74,6 +76,11 @@ export const generateThemeFromLyrics = async (
     if ((window as any).electron && typeof (window as any).electron.generateTheme === 'function') {
       const dualTheme = await (window as any).electron.generateTheme(lyricsText, options);
       return sanitizeDualTheme(dualTheme);
+    }
+
+    if (readStoredWebDeepSeekConfig()) {
+      const dualTheme = await generateWebDeepSeekTheme(lyricsText, options);
+      return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme));
     }
 
     const response = await fetch(themeRoute(getWebAiProvider()), {
@@ -113,6 +120,11 @@ export const generateObsThemeFromLyrics = async (
   aiConfig: ObsAiConfig,
   signal?: AbortSignal,
 ): Promise<DualTheme> => {
+  if (readStoredWebDeepSeekConfig()) {
+    const dualTheme = await generateWebDeepSeekTheme(lyricsText, options ?? {});
+    return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme));
+  }
+
   const response = await fetch(themeRoute(aiConfig.provider), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -155,6 +167,10 @@ export const requestLyricSegmentation = async (lines: string[], signal?: AbortSi
   const bridge = getSegmentationBridge();
   if (bridge?.segmentLyrics) {
     return bridge.segmentLyrics(lines);
+  }
+
+  if (readStoredWebDeepSeekConfig()) {
+    return segmentWebDeepSeekLyrics(lines, signal);
   }
 
   const response = await fetch(SEGMENTATION_ROUTE, {
