@@ -73,6 +73,9 @@ const WebDeepSeekSettings: React.FC = () => {
 
     return (
         <Group def={AI}>
+            <Row label={t('options.aiProvider')}>
+                <Value>DeepSeek</Value>
+            </Row>
             <Row option={O.key}>
                 <span className="flex min-w-0 items-center gap-2">
                     <TextField
