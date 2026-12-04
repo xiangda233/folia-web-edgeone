@@ -4251,7 +4251,7 @@ export default {
     "cacheClearing": "清除中...",
     "aiServiceProviders": "服务商与密钥",
     "aiServiceDesc": "这一份接口设置对所有 AI 功能生效：AI 主题生成，以及之后用到 AI 的地方都读它。",
-    "webDeepSeekLocalStorage": "网页版仅适配 DeepSeek。API Key 保存在当前浏览器的本地存储中，并由浏览器直接请求 DeepSeek，不经过 Folia 服务器；清除浏览器站点数据会同时清除密钥。",
+    "webDeepSeekLocalStorage": "网页版仅适配 DeepSeek。API Key 保存在当前浏览器的本地存储中，请求由浏览器直接发送到填写的 API 地址，不经过 Folia 服务器。浏览器本地存储不加密，不建议在公共设备保存；清除站点数据会同时清除密钥。",
     "aiProvider": "AI 供应商",
     "useSystemProxyAI": "为AI使用系统代理",
     "useSystemProxyAIDesc": "仅将AI相关的网络请求通过系统代理路由。",
