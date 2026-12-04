@@ -7,22 +7,23 @@ import { Button, Group, NumberField, Reveal, Row, Select, TextField, Toggle, Val
 import { AiConnectionTestReply, AiConnectionTestStatus, useAiConnectionTest } from '../AiConnectionTest';
 import { useSettingsPage, type AiApiKeyName, type ElectronSettingsState } from '../settingsPageContext';
 import { AiModelPicker } from './AiModelPicker';
+import WebDeepSeekSettings from './WebDeepSeekSettings';
 
 // One AI connection for the whole app — song themes and anything else that
 // asks services/aiText. The group id stays `electronSettings`: commands and links name that anchor.
 // It has a page of its own, so it shows open rather than folded into one row.
-const AI: SettingsGroupDef = { id: 'electronSettings', titleKey: 'options.aiServiceProviders', electronOnly: true };
+const AI: SettingsGroupDef = { id: 'electronSettings', titleKey: 'options.aiServiceProviders' };
 const O = {
-    provider: option(AI, 'aiProvider', 'options.aiProvider'),
-    endpoint: option(AI, 'aiEndpoint', 'options.aiEndpoint'),
-    geminiKey: option(AI, 'geminiApiKey', 'options.geminiApiKey'),
+    provider: option(AI, 'aiProvider', 'options.aiProvider', { electronOnly: true }),
+    endpoint: option(AI, 'aiEndpoint', 'options.aiEndpoint', { electronOnly: true }),
+    geminiKey: option(AI, 'geminiApiKey', 'options.geminiApiKey', { electronOnly: true }),
     key: option(AI, 'openaiApiKey', 'options.aiApiKey'),
     url: option(AI, 'openaiApiUrl', 'options.aiApiUrl'),
     model: option(AI, 'openaiApiModel', 'options.aiModel'),
-    geminiModel: option(AI, 'geminiApiModel', 'options.aiModel'),
-    temperature: option(AI, 'openaiApiTemperature', 'options.openaiApiTemperature'),
-    stream: option(AI, 'openaiApiStream', 'options.openaiApiStream'),
-    proxy: option(AI, 'useSystemProxyAI', 'options.useSystemProxyAI'),
+    geminiModel: option(AI, 'geminiApiModel', 'options.aiModel', { electronOnly: true }),
+    temperature: option(AI, 'openaiApiTemperature', 'options.openaiApiTemperature', { electronOnly: true }),
+    stream: option(AI, 'openaiApiStream', 'options.openaiApiStream', { electronOnly: true }),
+    proxy: option(AI, 'useSystemProxyAI', 'options.useSystemProxyAI', { electronOnly: true }),
 };
 export const AI_SETTINGS_OPTIONS: SettingsOptionDef[] = Object.values(O);
 
@@ -62,7 +63,7 @@ const AiKeyField: React.FC<{ value: string; saved: boolean; onChange: (key: stri
     );
 };
 
-const AiProviderSettings: React.FC = () => {
+const ElectronAiProviderSettings: React.FC = () => {
     const { t } = useTranslation();
     const { electronSettings: settings, setElectronSettings, onSaveElectronSettings, electronSaveStatus, savedAiApiKeys, savedOpenAIKeyEndpoint, onClearAiApiKey } = useSettingsPage().viewProps.desktop.model;
     const preset = resolveAiProviderPreset(settings);
@@ -201,6 +202,11 @@ const AiProviderSettings: React.FC = () => {
             <Row notice={t('options.aiServiceDesc')} />
         </Group>
     );
+};
+
+const AiProviderSettings: React.FC = () => {
+    const { isElectron } = useSettingsPage();
+    return isElectron ? <ElectronAiProviderSettings /> : <WebDeepSeekSettings />;
 };
 
 export default AiProviderSettings;
