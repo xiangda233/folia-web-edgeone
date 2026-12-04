@@ -27,10 +27,10 @@ const normalizeChatCompletionsUrl = (rawUrl: string): string => {
     if (parsed.username || parsed.password) {
         throw new Error('API 地址不能包含账号或密码。');
     }
-    const path = parsed.pathname.replace(/\\/+$/, '');
+    const path = parsed.pathname.replace(/\/+$/, '');
     if (!path || path === '/') {
         parsed.pathname = '/chat/completions';
-    } else if (/\\/v\\d+$/.test(path)) {
+    } else if (/\/v\d+$/.test(path)) {
         parsed.pathname = path + '/chat/completions';
     } else if (!path.endsWith('/chat/completions')) {
         parsed.pathname = path + '/chat/completions';
@@ -167,7 +167,7 @@ const THEME_SYSTEM_PROMPT = [
     'Extract 10 to 20 meaningful emotion words that occur exactly in the source text. Each wordColors item must be an object with word and color (#RRGGBB). Do not invent words or include punctuation in Latin words. For very short instrumental titles, the exact title may be used.',
     'Return 3 to 5 valid Lucide React icon names in PascalCase in lyricsIcons. Use the same wordColors and lyricsIcons in both themes.',
     'Output JSON only, with no markdown fences or explanation. Example shape: {"light":{"name":"...","description":"...","backgroundColor":"#F5EBDD","primaryColor":"#352D35","accentColor":"#B45B63","secondaryColor":"#62545E","wordColors":[],"lyricsIcons":[]},"dark":{"name":"...","description":"...","backgroundColor":"#171827","primaryColor":"#F1EAF2","accentColor":"#D9A6C7","secondaryColor":"#C5B9CA","wordColors":[],"lyricsIcons":[]}}',
-].join('\\n');
+].join('\n');
 
 export const generateWebDeepSeekTheme = async (
     lyricsText: string,
@@ -182,7 +182,7 @@ export const generateWebDeepSeekTheme = async (
         'Source snippet:',
         snippet,
         'Return JSON only.',
-    ].filter(Boolean).join('\\n');
+    ].filter(Boolean).join('\n');
     const result = await requestChatCompletion(config, [
         { role: 'system', content: THEME_SYSTEM_PROMPT },
         { role: 'user', content: source },
