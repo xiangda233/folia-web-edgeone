@@ -65,21 +65,6 @@ export const generateThemeFromLyrics = async (
     const dualTheme = await generateWebDeepSeekTheme(lyricsText, options);
     return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme));
 
-    const response = await fetch(themeRoute(getWebAiProvider()), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ lyricsText, ...options }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || 'Failed to generate theme');
-    }
-
-    const dualTheme = await response.json();
-    return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme as DualTheme));
   } catch (error) {
     console.error("Failed to generate theme via API:", error);
     throw error;
