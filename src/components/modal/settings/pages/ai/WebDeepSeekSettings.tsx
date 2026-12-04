@@ -72,7 +72,7 @@ const WebDeepSeekSettings: React.FC = () => {
 
     return (
         <Group def={AI}>
-            <Row option={O.key} hint={hasSavedKey && !apiKey ? t('options.aiApiKeySavedDesc') : undefined}>
+            <Row option={O.key}>
                 <span className="flex min-w-0 items-center gap-2">
                     <TextField
                         type="password"
