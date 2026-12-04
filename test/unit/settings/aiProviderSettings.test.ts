@@ -25,7 +25,7 @@ const changed = (patch: Partial<ElectronSettingsState>) => {
     return update({ ...base, ...patch });
 };
 const render = async (patch: Partial<ElectronSettingsState>, savedOpenAIKeyEndpoint: string | null = null) => {
-    const value = { viewProps: { desktop: { model: {
+    const value = { isElectron: true, viewProps: { desktop: { model: {
         electronSettings: { ...base, ...patch }, setElectronSettings, onSaveElectronSettings: save,
         electronSaveStatus: 'idle', savedAiApiKeys: { GEMINI_API_KEY: false, OPENAI_API_KEY: savedOpenAIKeyEndpoint !== null },
         savedOpenAIKeyEndpoint, onClearAiApiKey: vi.fn(),
