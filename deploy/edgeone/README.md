@@ -1,5 +1,7 @@
 # Folia Web：EdgeOne 部署教程
 
+**演示站点：[music.yuixd.top](https://music.yuixd.top)**
+
 将本仓库的 `edgeone` 分支部署到自己的 EdgeOne Pages 项目。前端、网易云 / QQ / 酷狗音乐接口一起部署，**无需另行搭建音乐 API 服务器，也无需在播放器中手动填写音乐 API 地址**。
 
 [![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone&env=QQ_SESSION_SECRET)
@@ -127,7 +129,7 @@ MUSIC_U=你自己的MUSIC_U值; __csrf=你自己的__csrf值
 
 更多接口细节和故障阶段见 [开发维护记录](MAINTENANCE.md)。
 
-## 配置 AI
+## AI 服务
 
 1. 打开网页 **设置 → AI 服务**，选择服务商。
 2. 填写自己的 API Key、可用模型及适用的 API 地址。

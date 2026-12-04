@@ -1,12 +1,14 @@
 # Folia Web · EdgeOne
 
-**部署自己的 Folia 音乐网站：EdgeOne 一键部署，内置音乐 API，访客歌单，浏览器 AI。**
+**部署自己的 Folia 音乐网站：EdgeOne 一键部署，内置音乐 API，访客歌单，恢复 AI 服务。**
 
-基于 [Folia](https://github.com/chthollyphile/folia-major) 的社区 Web 适配版本，由 [xiangda233](https://github.com/xiangda233) 维护。保留上游播放器、歌词动效与主题体系，重点完善 EdgeOne 部署、访客体验和浏览器 AI。修改说明更新于 2026-12-04。
+基于 [Folia](https://github.com/chthollyphile/folia-major) 的社区 Web 适配版本，由 [xiangda233](https://github.com/xiangda233) 维护。保留上游播放器、歌词动效与主题体系，重点完善 EdgeOne 部署、访客体验和 AI 服务恢复。修改说明更新于 2026-12-04。
 
 [![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone&env=QQ_SESSION_SECRET)
 
-[部署教程](deploy/edgeone/README.md) · [访客歌单](deploy/edgeone/README.md#修改访客歌单和欢迎语) · [访客播放 Cookie](deploy/edgeone/README.md#访客播放配置网易云-cookie) · [配置 AI](deploy/edgeone/README.md#配置-ai)
+**演示站点：[music.yuixd.top](https://music.yuixd.top)**
+
+[部署教程](deploy/edgeone/README.md) · [访客歌单](deploy/edgeone/README.md#修改访客歌单和欢迎语) · [访客播放 Cookie](deploy/edgeone/README.md#访客播放配置网易云-cookie) · [AI 服务](deploy/edgeone/README.md#ai-服务)
 
 > 当前仓库为私有准备版本。部署账号需要仓库访问权限，并授权 EdgeOne 访问本仓库，私有阶段建议通过控制台直接导入 Git 仓库。面向所有用户开放一键部署前，需要公开仓库或提供可公开访问的部署模板。
 
@@ -19,7 +21,7 @@
 | **访客歌单** | 站长预设公开歌单与欢迎语，访客免登录即可浏览，并播放平台允许的内容。 |
 | **访客服务器 Cookie 取流** | 可配置站长自己的网易云 Cookie，由服务器为访客歌单取流；平台返回完整音频时可完整播放，实际范围取决于账号权益与平台响应。 |
 | **歌单加载改进** | 完整分页加载歌单，补充重试、超时与短时缓存，减少重复请求和歌单只加载一部分的情况。 |
-| **浏览器 AI** | 将上游 AI 设置界面与服务商适配移植到 Web，使用者在网页中填写自己的 Key，无需站长提供服务器 AI Key。 |
+| **恢复 AI 服务** | 恢复 Web 版的 AI 服务设置与相关功能，复用上游界面和服务商适配；使用者在网页中填写自己的 Key，无需站长提供服务器 AI Key。 |
 | **AI 主题与歌词分词** | 在浏览器中使用 AI 主题生成、歌词分词，沿用上游主题与歌词处理流程。 |
 
 音乐搜索、登录、音质和播放范围取决于平台接口、版权、账号权益及部署网络。
@@ -65,7 +67,9 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 未配置时使用匿名取流；配置后，完整播放仍以账号权益、Cookie 有效性及平台返回结果为准。详细获取、配置、验证和失效处理见 [访客播放教程](deploy/edgeone/README.md#访客播放配置网易云-cookie)。
 
-## AI：在网页里配置自己的服务
+## AI 服务
+
+本版本恢复 Web 版 AI 服务，支持 AI 主题生成与歌词分词。
 
 打开 **设置 → AI 服务**，选择服务商，填写 Key、模型及适用的 API 地址，测试连接后保存。
 
