@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import AiProviderSettings from '../../../src/components/modal/settings/pages/ai/AiProviderSettings';
 import { SettingsPageContext, type SettingsPageContextValue } from '../../../src/components/modal/settings/pages/settingsPageContext';
