@@ -11,6 +11,10 @@ Lyrics Reimagined // 辞曲新境
 
 简体中文 | [English](README.en.md)
 
+[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Fwebmusic%2Ftree%2Fedgeone&env=QQ_SESSION_SECRET)
+
+**EdgeOne 社区部署版** · [一键部署教程](deploy/edgeone/README.md#一键部署) · 基于 [Folia 官方项目](https://github.com/chthollyphile/folia-major)
+
 [![GitHub release](https://img.shields.io/github/v/release/chthollyphile/folia-major?label=release)](https://github.com/chthollyphile/folia-major/releases)
 [![License](https://img.shields.io/github/license/chthollyphile/folia-major)](https://github.com/chthollyphile/folia-major/blob/main/LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/chthollyphile/folia-major?style=social)](https://github.com/chthollyphile/folia-major/stargazers)
@@ -30,6 +34,26 @@ Lyrics Reimagined // 辞曲新境
 [技术说明](docs/technical.md)
 
 </div>
+
+## EdgeOne 一键免费部署
+
+本仓库的 **`edgeone` 分支**适配 EdgeOne Pages + Cloud Functions，支持将播放器部署到你自己的免费套餐项目。页面、音乐接口和 AI 设置一起部署，无需自行购买服务器。上方部署按钮已指定此分支；下方原有桌面下载和 Vercel 链接属于上游 Folia 的获取方式。
+
+1. 点击上方「使用 EdgeOne Pages 部署」，登录腾讯云并按页面提示授权 GitHub。
+2. 使用自己的项目名称，确认部署源为本仓库的 `edgeone` 分支，并选择 **免费套餐**。
+3. 填写环境变量 **`QQ_SESSION_SECRET`**，用于保护自己站点的 QQ 会话。每个站点使用独立随机值，可在本机运行下面的命令生成；保存后在后续部署中保持不变。
+4. 沿用仓库 [edgeone.json](edgeone.json) 中的构建配置，点击创建部署，完成后访问控制台提供的网站地址。
+5. 如需 AI 主题或歌词分词，进入网站的「设置 → AI 服务」，选择服务商并填写 **你自己的 API Key**；AI Key 保存在当前浏览器，无需填写到 EdgeOne 环境变量。
+
+生成 QQ 会话密钥（需要本机已安装 Node.js）：
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+**免费范围：**支持 EdgeOne Pages 免费套餐，函数调用、构建次数等受套餐额度约束；AI 调用按所选服务商规则计费，音乐播放范围由音乐平台和账号状态决定。请以 [EdgeOne 官方免费套餐说明](https://edgeone.cloud.tencent.com/pages/document/162936949996421120)及自己的控制台用量为准。
+
+部署时无需填写作者的音乐账号 Cookie 或 AI Key。完整步骤、配置说明和常见问题见 [EdgeOne 部署教程](deploy/edgeone/README.md#一键部署)。本分支为社区适配版本，保留上游 [AGPL-3.0 许可证](LICENSE)和作者说明。
 
 ## 项目简介
 
