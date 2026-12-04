@@ -43,7 +43,8 @@ describe('web AI settings', () => {
         expect(host.textContent).toContain('options.aiApiUrl');
         expect(host.textContent).toContain('options.aiModel');
         expect(host.textContent).toContain('options.webDeepSeekLocalStorage');
-        expect(host.textContent).not.toContain('options.aiProvider');
+        expect(host.textContent).toContain('options.aiProvider');
+        expect(host.textContent).toContain('DeepSeek');
         expect(host.textContent).not.toContain('options.geminiApiKey');
         expect(buttons().find(button => button.textContent === 'options.aiTestConnection')?.disabled).toBe(true);
         expect(buttons().find(button => button.textContent === 'options.save')?.disabled).toBe(true);
