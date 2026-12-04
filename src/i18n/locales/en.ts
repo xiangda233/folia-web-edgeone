@@ -4251,6 +4251,7 @@ export default {
     "cacheClearing": "Clearing...",
     "aiServiceProviders": "Provider and key",
     "aiServiceDesc": "Applies to every AI feature: AI theme generation and whatever asks for AI later.",
+    "webDeepSeekLocalStorage": "The web build currently supports DeepSeek only. Your API key is stored in this browser and requests go directly to DeepSeek, not through the Folia server. Clearing browser data for this site also removes the key.",
     "aiProvider": "AI Provider",
     "useSystemProxyAI": "Use System Proxy for AI",
     "useSystemProxyAIDesc": "Route strictly AI requests through system proxy.",
