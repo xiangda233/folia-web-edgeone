@@ -31,14 +31,13 @@ describe('settingsNavModel', () => {
     it('drops desktop-only sections on web without leaving an empty group', () => {
         const groups = buildSettingsNavGroups(echo, { isElectron: false });
         const ids = flattenSettingsNavItems(groups).map(item => item.id);
-        // 桌面专属的分组数不是写死的：每加一个 electronOnly 分类（AI 服务就是这样一个），
-        // 网页版就少一项，断言跟着模型走才不会被下一次新增弄成假失败。
+        // 桌面专属分组数不是写死的；断言跟着模型走，避免下一次新增分类时产生假失败。
         const desktopOnlyCount = SETTINGS_NAV_GROUP_SPECS.flatMap(group => group.sections)
             .filter(section => section.electronOnly).length;
 
         expect(ids).not.toContain('desktop');
         expect(ids).not.toContain('mods');
-        expect(ids).not.toContain('ai');
+        expect(ids).toContain('ai');
         expect(ids).not.toContain('sources');
         expect(ids).toHaveLength(ALL_SECTIONS.length - desktopOnlyCount);
         expect(groups.every(group => group.items.length > 0)).toBe(true);
