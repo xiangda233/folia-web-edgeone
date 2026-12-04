@@ -15,26 +15,13 @@ export {
 // src/services/aiText.ts
 
 /**
- * The window's one way out to the AI text services (Gemini, OpenAI and OpenAI-compatible hosts).
- * The app asks them for three things: a theme made from a song's lyrics, a segmentation of lyric
- * lines into words, and the connection test of the settings form. This file is the only place in
- * src/ that knows how those asks leave the window: the desktop bridge (window.electron's
- * generateTheme, segmentLyrics and testAiConnection) and our own web routes (/api/generate-theme,
- * /api/generate-theme_openai, /api/segment-lyrics).
+ * The window's one way out to the AI text services. The desktop build uses its existing Electron
+ * bridge and encrypted main-process credentials. The web build uses the user's browser-stored
+ * DeepSeek configuration for theme generation and lyric segmentation; the API key is sent directly
+ * to the configured DeepSeek-compatible endpoint and is not posted to a Folia server route.
  *
- * The window never sends a request to a service itself. The only key it handles is the one typed
- * into the settings form, which it hands to the main process to store or to test. On the desktop
- * the main process sends the request, with the service and the key from the user's settings
- * (electron/aiTextClient.cjs, behind the IPC handlers in electron/main.cjs). On the web our
- * serverless routes send it, with the deployment's key (worker/, and api-ts/ built into api/;
- * segmentation in shared/lyricSegmentationService.mjs). Which service the web build uses is the
- * deployment's choice, read by ./runtimeConfig.
- *
- * It lives in src/services/ because the theme controller, the OBS overlay, the lyric segmentation
- * and the settings form all use it, and none of them owns it.
- *
- * The settings form also reads the provider registry through here (presets, sites, default and
- * retired models: shared/ai/providerRegistry.mjs), so no component imports shared/ai/ itself.
+ * The OBS overlay retains its deployment-configured route as a fallback when this browser has no
+ * DeepSeek key. The settings form and the app's AI consumers share this service boundary.
  */
 
 /** Our web route for the theme ask, one per service. */
@@ -45,9 +32,6 @@ const THEME_ROUTES: Record<WebAiProvider, string> = {
 
 /** Anything that is not a service of the table goes to Gemini's route. */
 const themeRoute = (provider: WebAiProvider) => THEME_ROUTES[provider] ?? THEME_ROUTES.gemini;
-
-/** Our web route for the segmentation ask. The route picks the service itself. */
-const SEGMENTATION_ROUTE = '/api/segment-lyrics';
 
 const getErrorMessage = (error: unknown) => {
   if (error instanceof Error) {
@@ -78,10 +62,8 @@ export const generateThemeFromLyrics = async (
       return sanitizeDualTheme(dualTheme);
     }
 
-    if (readStoredWebDeepSeekConfig()) {
-      const dualTheme = await generateWebDeepSeekTheme(lyricsText, options);
-      return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme));
-    }
+    const dualTheme = await generateWebDeepSeekTheme(lyricsText, options);
+    return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(dualTheme));
 
     const response = await fetch(themeRoute(getWebAiProvider()), {
       method: 'POST',
@@ -153,7 +135,7 @@ const getSegmentationBridge = (): SegmentationBridge | null => {
 
 /** Whether an AI segmentation request can be made at all from this build. */
 export const isLyricSegmentationAiAvailable = (): boolean => (
-  typeof window !== 'undefined' && (Boolean(getSegmentationBridge()) || typeof fetch === 'function')
+  typeof window !== 'undefined' && (Boolean(getSegmentationBridge()) || Boolean(readStoredWebDeepSeekConfig()))
 );
 
 /**
@@ -173,19 +155,7 @@ export const requestLyricSegmentation = async (lines: string[], signal?: AbortSi
     return segmentWebDeepSeekLyrics(lines, signal);
   }
 
-  const response = await fetch(SEGMENTATION_ROUTE, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lines }),
-    signal,
-  });
-
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error((payload as { error?: string }).error || 'Failed to segment lyrics');
-  }
-
-  return (payload as { lines?: unknown }).lines;
+  return segmentWebDeepSeekLyrics(lines, signal);
 };
 
 /** Whether model discovery can run here; saved credentials stay in the desktop main process. */
