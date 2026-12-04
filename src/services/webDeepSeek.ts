@@ -39,6 +39,15 @@ const normalizeChatCompletionsUrl = (rawUrl: string): string => {
     return parsed.toString();
 };
 
+export const isValidWebDeepSeekApiUrl = (value: string): boolean => {
+    try {
+        normalizeChatCompletionsUrl(value);
+        return true;
+    } catch {
+        return false;
+    }
+};
+
 export const readStoredWebDeepSeekConfig = (): WebDeepSeekConfig | null => {
     if (!isBrowser()) return null;
     try {
