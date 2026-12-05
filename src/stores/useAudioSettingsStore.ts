@@ -20,7 +20,7 @@ import {
     type AudioEqualizerChangeOrigin,
     type AudioEqualizerModCurve,
 } from '../utils/audioEqualizerModCurve';
-import { getStoredBoolean, getStoredString, removeStoredKey, setStoredBoolean, setStoredString } from './storagePrimitives';
+import { getStoredBoolean, getStoredString, readStoredString, removeStoredKey, setStoredBoolean, setStoredString } from './storagePrimitives';
 import { setStatusMessage } from './useStatusMessageStore';
 import { nextLoopMode } from '../utils/loopMode';
 import i18n from '../i18n/config';
@@ -96,6 +96,16 @@ export const AUDIO_EQUALIZER_MOD_CURVE_KEY = 'folia_audio_equalizer_mod_curve';
 export const DEFAULT_MEDIA_CACHE_LIMIT_GB = 5;
 
 export type AudioQuality = AudioQualityPreference;
+
+export const GUEST_AUDIO_QUALITY_KEY = 'folia_guest_audio_quality';
+export const GUEST_AUDIO_QUALITIES = ['hires', 'lossless', 'high', 'standard'] as const;
+export type GuestAudioQuality = typeof GUEST_AUDIO_QUALITIES[number];
+
+export const isGuestAudioQuality = (value: unknown): value is GuestAudioQuality =>
+    GUEST_AUDIO_QUALITIES.some(level => level === value);
+
+export const resolveStoredGuestAudioQuality = (saved: string | null): GuestAudioQuality =>
+    isGuestAudioQuality(saved) ? saved : 'hires';
 
 export const resolveStoredAudioQuality = (saved: string | null): AudioQuality => (
     saved === 'standard' || saved === 'ultra' || saved === 'lossless' || saved === 'hires' ? saved : 'high'
@@ -231,6 +241,7 @@ const readStoredVolume = () => {
 
 export type AudioSettingsState = {
     audioQuality: AudioQuality;
+    guestAudioQuality: GuestAudioQuality;
     enableMediaCache: boolean;
     /** Gigabytes of cached audio to keep before the oldest is dropped. Zero means no ceiling. */
     mediaCacheLimitGb: number;
@@ -268,6 +279,7 @@ export type AudioSettingsState = {
     isMuted: boolean;
     loopMode: 'off' | 'all' | 'one';
     setAudioQuality: (quality: AudioQuality) => void;
+    setGuestAudioQuality: (quality: GuestAudioQuality) => void;
     handleToggleMediaCache: (enable: boolean) => void;
     handleSetMediaCacheLimitGb: (gigabytes: number) => void;
     handleSetQueueAddBehavior: (behavior: QueueAddBehavior) => void;
@@ -353,6 +365,7 @@ const initialAudioEqualizerSettings = readStoredAudioEqualizerSettings();
 
 export const useAudioSettingsStore = create<AudioSettingsState>((set, get) => ({
     audioQuality: readStoredAudioQuality(),
+    guestAudioQuality: resolveStoredGuestAudioQuality(readStoredString(GUEST_AUDIO_QUALITY_KEY)),
     enableMediaCache: readStoredEnableMediaCache(),
     mediaCacheLimitGb: readStoredMediaCacheLimitGb(),
     queueAddBehavior: readStoredQueueAddBehavior(),
@@ -382,6 +395,10 @@ export const useAudioSettingsStore = create<AudioSettingsState>((set, get) => ({
             localStorage.setItem('default_audio_quality', quality);
         }
         set({ audioQuality: quality });
+    },
+    setGuestAudioQuality: (quality) => {
+        try { setStoredString(GUEST_AUDIO_QUALITY_KEY, quality); } catch { /* Keep this session's selection. */ }
+        set({ guestAudioQuality: quality });
     },
     handleToggleMediaCache: (enable) => {
         setStoredBoolean(ENABLE_MEDIA_CACHE_KEY, enable);

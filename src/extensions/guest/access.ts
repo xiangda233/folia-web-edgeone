@@ -1,3 +1,4 @@
+import { isGuestAudioQuality, useAudioSettingsStore, type AudioQuality } from '../../stores/useAudioSettingsStore';
 import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
 import { getPlaybackSongKey } from '../../utils/appPlaybackGuards';
 import type { SongResult } from '../../types';
@@ -37,7 +38,19 @@ export const hasFullAccess = (accounts: GuestAccounts) =>
             && (account.freshness === 'fresh' || verifiedUsers.get(id) === String(account.user.id));
     });
 export const useFullAccess = () => useOnlineProviderAccountStore(state => hasFullAccess(state.accounts));
+export const useEffectiveAudioQuality = () => {
+    const fullAccess = useFullAccess();
+    return useAudioSettingsStore(state => fullAccess ? state.audioQuality : state.guestAudioQuality);
+};
 export const isGuest = () => !hasFullAccess(useOnlineProviderAccountStore.getState().accounts);
+export const setEffectiveAudioQuality = (quality: AudioQuality) => {
+    const settings = useAudioSettingsStore.getState();
+    if (isGuest()) {
+        if (isGuestAudioQuality(quality)) settings.setGuestAudioQuality(quality);
+    } else {
+        settings.setAudioQuality(quality);
+    }
+};
 export const clearGuestTracks = () => allowed.clear();
 export const registerGuestTracks = (tracks: SongResult[]) => {
     tracks.forEach(track => allowed.add(getPlaybackSongKey(track)));

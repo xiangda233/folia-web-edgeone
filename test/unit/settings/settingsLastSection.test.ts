@@ -82,9 +82,11 @@ describe('settingsLastSection', () => {
             const storage = createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'desktop' });
             expect(readLastSettingsSection(WEB, storage)).toBeNull();
             expect(readLastSettingsSection(DESKTOP, storage)).toBe('desktop');
+        });
 
-            storage.data[SETTINGS_LAST_SECTION_STORAGE_KEY] = 'mods';
-            expect(readLastSettingsSection(WEB, storage)).toBeNull();
+        it('restores the mods section on web', () => {
+            const storage = createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'mods' });
+            expect(readLastSettingsSection(WEB, storage)).toBe('mods');
         });
 
         it('returns null instead of throwing when storage is unavailable', () => {

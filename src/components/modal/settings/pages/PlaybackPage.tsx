@@ -14,6 +14,7 @@ import { Button, Chips, Group, Reveal, Row, Segmented, Slider, Status, Toggle, o
 import AudioOutputDeviceRow from './AudioOutputDeviceRow';
 import HifiSettings, { HIFI_OPTIONS } from './hifi/HifiSettings';
 import { useSettingsPage } from './settingsPageContext';
+import BrowserVideoExportGroup from './videoExport/BrowserVideoExportGroup';
 
 // src/components/modal/settings/pages/PlaybackPage.tsx
 // The 播放控制 page: (desktop app) which engine plays local and Navidrome songs, Web Audio or mpv,
@@ -116,6 +117,7 @@ const PlaybackPage: React.FC = () => {
     return (
         <>
             {isElectron && <HifiSettings />}
+            {!isElectron && <BrowserVideoExportGroup />}
             <Group def={TRANSITION}>
                 <Row option={O.transition}>
                     <Toggle checked={automix.enabled} onChange={automix.setEnabled} />

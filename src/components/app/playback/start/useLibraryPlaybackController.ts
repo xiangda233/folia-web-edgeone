@@ -65,6 +65,7 @@ import { supplyLyricsAfterEmptyLoad } from '../createLyricsSetter';
 import { useStableActionSurface } from '../../../../hooks/useStableCallbacks';
 import { useTranslation } from 'react-i18next';
 import { usePlaybackStore } from '../../../../stores/usePlaybackStore';
+import { useEffectiveAudioQuality } from '../../../../extensions/guest/access';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { useFoliaPlaylistsStore } from '../../../../stores/useFoliaPlaylistsStore';
 import { foliaLocalSongKey } from '../../../../utils/foliaPlaylistEntries';
@@ -219,7 +220,7 @@ export function useLibraryPlaybackController({
 }: UseLibraryPlaybackControllerParams) {
     // Read here rather than passed in: all store fields, a module-level signal, or i18n.
     const { t } = useTranslation();
-    const audioQuality = useAudioSettingsStore(state => state.audioQuality);
+    const audioQuality = useEffectiveAudioQuality();
     const queueAddBehavior = useAudioSettingsStore(state => state.queueAddBehavior);
     const currentSong = usePlaybackStore(state => state.currentSong);
     const lyrics = usePlaybackStore(state => state.lyrics);

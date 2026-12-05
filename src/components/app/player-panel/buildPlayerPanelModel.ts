@@ -3,7 +3,8 @@ import type { RefObject } from 'react';
 import type UnifiedPanel from '../../UnifiedPanel';
 import { setIsPanelOpen, setPanelTab } from '../../../stores/useAppViewStore';
 import { handleSetVisualizerMode } from '../../../stores/useVisualizerSettingsStore';
-import { handleSetVolume, handleToggleMute, setAudioQuality } from '../../../stores/useAudioSettingsStore';
+import { setEffectiveAudioQuality } from '../../../extensions/guest/access';
+import { handleSetVolume, handleToggleMute } from '../../../stores/useAudioSettingsStore';
 import { openSettings } from '../../../stores/useSettingsModalStore';
 import { handleToggleCoverColorBg } from '../../../stores/useThemeSettingsStore';
 
@@ -273,7 +274,7 @@ export const buildPlayerPanelModel = ({
         account: {
             accountController,
             audioQuality,
-            onAudioQualityChange: setAudioQuality,
+            onAudioQualityChange: setEffectiveAudioQuality,
             onSyncData: handleSyncData,
             isSyncing,
             useCoverColorBg,

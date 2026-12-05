@@ -39,6 +39,24 @@ afterEach(() => {
 });
 
 describe('guest access during account refresh', () => {
+    it('routes the existing panel setting to the guest or signed-in preference', async () => {
+        const { useAudioSettingsStore } = await import('@/stores/useAudioSettingsStore');
+        const read = useAudioSettingsStore.getState;
+        localStorage.removeItem('folia_guest_audio_quality');
+        localStorage.removeItem('default_audio_quality');
+        expect(read().guestAudioQuality).toBe('hires');
+        access.setEffectiveAudioQuality('standard');
+        expect(read().guestAudioQuality).toBe('standard');
+        expect(localStorage.getItem('folia_guest_audio_quality')).toBe('standard');
+        expect(localStorage.getItem('default_audio_quality')).toBeNull();
+        accountStore.getState().updateAccount('netease', signedIn());
+        access.setEffectiveAudioQuality('lossless');
+        expect(read().audioQuality).toBe('lossless');
+        expect(read().guestAudioQuality).toBe('standard');
+        localStorage.removeItem('folia_guest_audio_quality');
+        localStorage.removeItem('default_audio_quality');
+    });
+
     it.each(['stale', 'refreshing', 'error'] as const)('waits for initial verification when a kept account is %s', freshness => {
         accountStore.getState().updateAccount('netease', signedIn(freshness));
         expect(access.isGuest()).toBe(true);

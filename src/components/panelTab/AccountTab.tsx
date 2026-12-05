@@ -1,6 +1,8 @@
 import React from 'react';
 import { LogOut, RefreshCw, Crown, User as UserIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useFullAccess } from '../../extensions/guest/access';
+import { GUEST_AUDIO_QUALITIES } from '../../stores/useAudioSettingsStore';
 import type { AudioQualityPreference } from '../../types/onlineMusic';
 import type { LibraryAccountController, LibraryAccountSnapshot } from '../../library/core/account/account.contract';
 import { useLibraryAccountProviders, useLibraryAccountSelector } from '../../library/core/account/useLibraryAccount';
@@ -66,11 +68,14 @@ const AccountTab: React.FC<AccountTabProps> = ({
     const canLogout = !logoutPending && canLogoutProvider(activeSummary);
     // Only the levels the active provider tells apart are offered. The stored preference is one
     // value for every provider: where this one does not list it, the level it stands for here is lit.
-    const qualityLevels = omni.getAudioQualityLevels(activeProviderId);
+    const fullAccess = useFullAccess();
+    const qualityLevels: readonly AudioQualityPreference[] = fullAccess
+        ? omni.getAudioQualityLevels(activeProviderId)
+        : GUEST_AUDIO_QUALITIES;
     const qualityOptions = AUDIO_QUALITY_OPTIONS.filter(option => qualityLevels.includes(option.value));
-    const litQuality = omni.resolveAudioQuality(activeProviderId, audioQuality);
+    const litQuality = fullAccess ? omni.resolveAudioQuality(activeProviderId, audioQuality) : audioQuality;
     // A provider whose sound the preference does not choose now (its own player has its own setting) says where it is set.
-    const qualityNoticeKey = omni.audioQualityNoticeKey(activeProviderId);
+    const qualityNoticeKey = fullAccess ? omni.audioQualityNoticeKey(activeProviderId) : undefined;
 
     const handleLogout = () => accountController.logout(activeProviderId);
     // The sign-in of the platform in use ran out: the account has left, and the row says so.

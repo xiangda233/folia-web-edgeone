@@ -34,6 +34,8 @@ const LOOK_LABEL_KEYS: Record<LibraryWallLook, string> = {
 
 type BravaisStageChromeProps = {
     isDaylight: boolean;
+    /** guest homepage has its own top-left navigation. */
+    hideBack?: boolean;
     /** 左上角返回此刻的去处（null：不画）；run 在点击时按最新状态再判一次。 */
     back: { step: BravaisBackStep; run: () => void } | null;
     /**
@@ -52,6 +54,7 @@ type BravaisStageChromeProps = {
 
 const BravaisStageChrome: React.FC<BravaisStageChromeProps> = ({
     isDaylight,
+    hideBack = false,
     back,
     locatePlaying,
     onOpenLattice,
@@ -98,7 +101,7 @@ const BravaisStageChrome: React.FC<BravaisStageChromeProps> = ({
 
     return (
         <>
-            {back && (
+            {!hideBack && back && (
                 <WallBackButton
                     label={back.step === 'player' ? t('libraryBravaisHome.backToPlayer') : t('libraryBravais.seamBack')}
                     onBack={back.run}

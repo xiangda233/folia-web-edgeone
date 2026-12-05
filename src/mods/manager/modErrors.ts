@@ -19,6 +19,7 @@ export const translateModError = (
     const split = code.indexOf(':');
     const head = split > 0 && CODE.test(code.slice(0, split)) ? code.slice(0, split) : code;
     const detail = head === code ? code : code.slice(split + 1).trim();
+    if (head.startsWith('web-mod-')) return t(head === 'web-mod-stale' ? 'mods.web.changedInAnotherTab' : head === 'web-mod-worker' ? 'mods.web.workerRequired' : 'mods.web.error', extra);
     // A `:` inside the key would read as an i18next namespace, so only a plain code is ever looked up.
     return CODE.test(head) ? t(`mods.errors.${head}`, { value: detail, defaultValue: code, ...extra }) : code;
 };

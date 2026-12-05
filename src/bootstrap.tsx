@@ -100,7 +100,7 @@ const renderApp = () => root.render(
 // registry, so the commands are put into its list here, before anything renders (main window only,
 // like the mod commands below). A clashing execute shortcut throws here, at startup.
 if (isMainApp) installLibrarySuiteChromeCommands();
-// The web build has no mod runtime: its three platforms are registered here, in every window, before
+// The web build does not run desktop source mods: its three platforms are registered here, in every window, before
 // anything renders (Folium 2.0 plan §8, services/onlineMusic/web/). The desktop gets them from their source mods.
 if (!isModsBridgeAvailable()) registerWebSources();
 // One search command per registered online source (no default platform), put in again when the sources change.
@@ -121,6 +121,11 @@ const bootFolium = async () => {
     if (!isMainApp) return;
     // 显式打开集合时关掉开着的模组首页页面；与 Home 挂没挂着无关，所以在这里装（见 foliumHomePageDismissal）。
     installFoliumHomePageDismissal();
+    if (!window.electron) {
+        void import('./mods/web/useBrowserMods').then(({ initBrowserMods }) => initBrowserMods()).catch(() => {
+            // This optional web feature must not prevent playback or delay the initial screen.
+        });
+    }
     await startFoliumForMainWindow({ firstScreenWaitMs: FIRST_SCREEN_MOD_WAIT_MS });
 };
 

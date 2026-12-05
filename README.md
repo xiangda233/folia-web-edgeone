@@ -2,7 +2,7 @@
 
 **部署自己的 Folia 音乐网站：EdgeOne 一键部署，内置音乐 API，访客歌单，恢复 AI 服务。**
 
-基于 [Folia](https://github.com/chthollyphile/folia-major) 的社区 Web 适配版本，由 [xiangda233](https://github.com/xiangda233) 维护。保留上游播放器、歌词动效与主题体系，重点完善 EdgeOne 部署、访客体验和 AI 服务恢复。修改说明更新于 2026-12-04。
+基于 [Folia](https://github.com/chthollyphile/folia-major) 的社区 Web 适配版本，由 [xiangda233](https://github.com/xiangda233) 维护。保留上游播放器、歌词动效与主题体系，重点完善 EdgeOne 部署、访客体验和 AI 服务恢复。修改说明更新于 2026-12-05。
 
 [![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone&env=QQ_SESSION_SECRET)
 
@@ -23,6 +23,9 @@
 | **歌单加载改进** | 完整分页加载歌单，补充重试、超时与短时缓存，减少重复请求和歌单只加载一部分的情况。 |
 | **恢复 AI 服务** | 恢复 Web 版的 AI 服务设置与相关功能，复用上游界面和服务商适配；使用者在网页中填写自己的 Key，无需站长提供服务器 AI Key。 |
 | **AI 主题与歌词分词** | 在浏览器中使用 AI 主题生成、歌词分词，沿用上游主题与歌词处理流程。 |
+| **访客工具与音质** | 恢复右下角原版工具和设置入口；可在原音质菜单自由选择，默认优先 Hi-Res，实际音质以平台返回为准。 |
+| **网页版模组市场** | 可在浏览器安装和启用兼容的已签名模组；模组总开关与社区模组均默认关闭。 |
+| **视频导出（试验）** | 电脑 Chrome 或 Edge 实时录制当前播放器标签页的画面与音频，可录整首或从当前进度开始，不支持透明视频。 |
 
 音乐搜索、登录、音质和播放范围取决于平台接口、版权、账号权益及部署网络。
 
@@ -78,6 +81,11 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 - 浏览器直连所选服务商，实际可用性取决于 CORS、区域、模型与账号设置，详见 [支持与验证记录](docs/WEB_AI_PORT.md#provider-能力与实测边界)。
 - Key 以明文保存在当前浏览器 localStorage，清除站点数据会删除，不同设备不会自动同步；公共设备请谨慎保存。
 - OBS 浏览器源是独立存储环境，使用 AI 动态主题时需在对应环境配置 Key。
+
+## 网页模组与视频导出
+
+- 模组：打开 **设置 → 模组**；按需开启模组系统及社区模组。通过官方目录安装兼容的已签名网页模组，安装后仍需单独启用。文件保存在当前浏览器，部分依赖桌面接口的模组不能在网页运行。
+- 视频：打开 **设置 → 播放控制 → 视频导出**；选当前 Folia 标签页并勾选共享标签页音频。录制在本机浏览器进行，结束后触发下载，不上传视频。此功能是浏览器试验版，非离线渲染或桌面透明导出。
 
 ## 更新与来源
 

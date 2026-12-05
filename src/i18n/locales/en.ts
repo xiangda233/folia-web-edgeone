@@ -1736,6 +1736,23 @@ export default {
     }
   },
   "mods": {
+    "web": {
+      "systemControl": "Turn off to suspend all web mods without uninstalling them.",
+      "communityControl": "Allow compatible third-party mods. Web packages still require signature verification; built-in music sources are unaffected.",
+      "confirmCommunity": "Allow installing and running community mods? These are third-party code that runs as part of this site. The web edition only accepts compatible, signature-verified market packages.",
+      "changedInAnotherTab": "This mod changed in another tab. Refresh this page before continuing.",
+      "localOnly": "Compatible mods are installed in this browser. Desktop mods remain available on the official market.",
+      "aurora": "Aurora lyrics animation",
+      "description": "Folia’s original rainbow sweep across each lyric line. Enable it after installing.",
+      "chooseStyle": "Enabled. Open the lyrics style picker and choose Aurora.",
+      "error": "The mod operation did not complete. Check your connection and browser storage, then retry.",
+      "marketHint": "This web edition is a third-party adaptation. Market mods are primarily developed for the official desktop client, and their authors may not have adapted or tested them for a browser environment. Please report installation, activation or runtime issues to the maintainer of this web edition.",
+      "desktopRequired": "Desktop required",
+      "versionRequired": "Incompatible version",
+      "installHint": "Enable separately after installing or updating. Mods run as site code; files and state stay in this browser.",
+      "compatibilityHint": "This mod requires desktop capabilities or declares a different host version range. Open its official market page for details.",
+      "workerRequired": "Refresh to update the mod loader, then enable again. Use HTTPS or localhost and allow this site to store data."
+    },
     "homeBackToLibrary": "Back to library",
     "homePageNavigation": "Home pages",
     "title": "Mod Manager",
@@ -7630,5 +7647,17 @@ export default {
         "select": "Drag a box on an empty spot to select the cards inside it; {{mod}}-click a card to add or remove it. A panel floats beside the selected cards: add to queue, add to playlist, take out, clear selection. When the selection mixes sources, add to playlist is greyed out."
       }
     }
+  },
+  "webVideoExport": {
+    "title": "Video export",
+    "hint": "Choose this tab and share tab audio in the browser picker. The video saves when the song ends or you stop sharing. Press Esc to cancel. This records in real time at the tab size, with no transparent background.",
+    "unsupported": "Use desktop Chrome or Edge with tab and tab audio sharing support.",
+    "wrongTab": "Select only the current Folia tab, not another page, window, or screen.",
+    "noAudio": "Tab audio was not shared. Enable tab audio sharing and try again.",
+    "tooLarge": "This recording exceeded 192 MB. Record in shorter segments.",
+    "empty": "No video was recorded. Please try again.",
+    "interrupted": "Recording was interrupted. Please try again.",
+    "notShared": "The tab was not shared. No video was generated.",
+    "downloaded": "Video generated. The browser is downloading it."
   }
 } as const;

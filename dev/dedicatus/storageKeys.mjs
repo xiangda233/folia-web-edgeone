@@ -110,6 +110,7 @@ export const STORAGE_KEYS = [
     'web:custom_theme_preferred',
     'web:debug_window_pos_*',
     'web:default_audio_quality',
+    'web:folia_guest_audio_quality',
     'web:default_theme_daylight',
     'web:disable_home_dynamic_background',
     'web:disable_visualizer_geometric_background',

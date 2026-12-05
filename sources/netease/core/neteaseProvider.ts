@@ -47,6 +47,16 @@ export const toNeteaseId = (id: string | number): number => {
 // How many ids one `/song/detail` request of `songs@1.getSongs` carries.
 export const NETEASE_SONG_DETAIL_BATCH = 50;
 
+const NETEASE_AUDIO_QUALITY_LEVELS = ['standard', 'high', 'lossless', 'hires'] as const;
+
+const guestReturnedAudioQuality = (raw: { level?: unknown; br?: unknown }): FoliumSourceAudioQuality => {
+    if (raw.level === 'hires') return 'hires';
+    if (raw.level === 'lossless') return 'lossless';
+    if (raw.level === 'exhigh' || raw.level === 'higher') return 'high';
+    if (raw.level === 'standard') return 'standard';
+    return Number(raw.br) >= 320000 ? 'high' : 'standard';
+};
+
 const mapQuality = (quality: FoliumSourceAudioQuality): string => {
     if (quality === 'standard') return 'standard';
     if (quality === 'high') return 'exhigh';
@@ -556,6 +566,7 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                 },
             },
             'playback.audio@1': {
+                audioQualityLevels: NETEASE_AUDIO_QUALITY_LEVELS,
                 async getAudioSource(song, quality) {
                     const id = toNeteaseId(song.id);
                     const level = mapQuality(quality);
@@ -565,7 +576,7 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                             && (base === '/api/netease' || (typeof location !== 'undefined' && base === location.origin + '/api/netease'));
                     };
                     const guest = isEdgeOneGuest();
-                    const response = await neteaseApi.getSongUrl(id, guest ? 'standard' : level);
+                    const response = await neteaseApi.getSongUrl(id, level);
                     if (isRefusedNeteaseAnswer(response)) throw neteaseAnswerError(response, 'the song URL');
                     const raw = response?.data?.[0];
                     const rawUrl = raw?.url;
@@ -579,7 +590,7 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                     const trackGain = toFiniteNumber(raw?.gain);
                     return {
                         url: String(rawUrl).replace(/^http:/, 'https:'),
-                        quality: guest ? 'standard' : quality,
+                        quality: guest ? guestReturnedAudioQuality(raw) : quality,
                         ...(clipStartSeconds === undefined ? {} : { clipStartMs: Math.max(0, clipStartSeconds) * 1000 }),
                         ...(preview ? { preview } : {}),
                         ...(trackGain === undefined ? {} : { replayGain: { trackGain } }),

@@ -24,6 +24,7 @@ export interface SlideActionButtonProps {
     /** Tooltip at the far end of the track, naming where the slide goes. */
     slideTitle: string;
     onSlide: () => void;
+    slideDisabled?: boolean;
     isDaylight: boolean;
     accentColor: string;
     /** 拖满时按钮变成强调色底，上面图标的颜色（缺省白色；强调色可能本身就很浅，例如墙面工具按钮读 --text-on-accent）。 */
@@ -43,6 +44,7 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
     slideIcon: SlideIcon,
     slideTitle,
     onSlide,
+    slideDisabled = false,
     isDaylight,
     accentColor,
     accentForeground = '#ffffff',
@@ -185,7 +187,7 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
                 disabled={disabled}
                 onPointerDown={(event) => {
                     // 挂在胶囊上（docked）时没有滑动，按下就是一次普通的点按。
-                    if (disabled || docked) return;
+                    if (disabled || docked || slideDisabled) return;
                     gestureRef.current = { startX: event.clientX, startY: event.clientY, triggered: false };
                     suppressClickRef.current = false;
                     setShowGuideLine(false);
@@ -209,7 +211,7 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
                 }}
                 onPointerUp={clearGesture}
                 onPointerCancel={clearGesture}
-                onMouseEnter={() => { if (supportsHover && !docked) setShowGuideLine(true); }}
+                onMouseEnter={() => { if (supportsHover && !docked && !slideDisabled) setShowGuideLine(true); }}
                 onMouseLeave={() => { if (supportsHover) setShowGuideLine(false); }}
                 onClick={(event) => {
                     if (suppressClickRef.current) {
@@ -220,7 +222,7 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
                     }
                     onActivate();
                 }}
-                style={{ touchAction: docked ? undefined : 'none' }}
+                style={{ touchAction: docked || slideDisabled ? undefined : 'none' }}
                 className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 transform border-none absolute right-0 top-0 z-10 disabled:opacity-40 disabled:cursor-default ${docked
                     ? `bg-transparent ${isDaylight ? 'text-zinc-900 hover:bg-black/5' : 'text-white hover:bg-white/10'}`
                     : `shadow-lg backdrop-blur-md ${isDaylight ? 'bg-white/70 text-zinc-900' : 'bg-black/40 text-white'}`}`}

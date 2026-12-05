@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { option, type SettingsGroupDef } from '../../../src/components/modal/settings/kit/options';
 import { buildSettingsNavGroups } from '../../../src/components/modal/settings/navigation/settingsNavModel';
 import { buildSettingsSearchEntries, searchSettings } from '../../../src/components/modal/settings/navigation/settingsNavSearch';
 import zhCN from '../../../src/i18n/locales/zh-CN';
+import { OPTIONS as MODS_OPTIONS } from '../../../src/components/modal/settings/pages/ModsPage';
 
 // test/unit/settings/settingsNavSearch.test.ts
 // The settings search matches the names of categories, groups and options, and borrows the settings
@@ -23,6 +25,7 @@ const MEDIA: SettingsGroupDef = { id: 'mediaCache', titleKey: 'options.mediaCach
 // A group whose id is a place a command names (settingsAnchorModel).
 const TRANSITION: SettingsGroupDef = { id: 'transitionSettings', titleKey: 'options.transitionSettings' };
 const PAGE_OPTIONS = {
+    mods: MODS_OPTIONS,
     home: [option(GRID, 'gridViewSquareCard', 'options.gridViewSquareCard')],
     // The AI connection has a page of its own now.
     ai: [option(AI, 'aiProvider', 'options.aiProvider')],
@@ -89,7 +92,8 @@ describe('searchSettings', () => {
 
     it('never surfaces what the platform does not show', () => {
         expect(hitsFor('模组').map(hit => hit.sectionId)).toContain('mods');
-        expect(hitsFor('模组', webEntries).map(hit => hit.sectionId)).not.toContain('mods');
+        expect(hitsFor('模组', webEntries)).toContainEqual({ sectionId: 'mods', targetId: null, label: '模组', path: '高级' });
+        expect(webEntries.filter(entry => entry.sectionId === 'mods').map(entry => entry.targetId)).toEqual(expect.arrayContaining([null, 'enableModSystem', 'enableCommunityMods', 'modMarket']));
 
         expect(hitsFor('AI 供应商').map(hit => hit.targetId)).toContain('aiProvider');
         expect(hitsFor('AI 供应商', webEntries)).toEqual([]);

@@ -18,6 +18,8 @@ import { ModIcon, Mark } from './ModListEntry';
 import { ReadmeView } from './ReadmeView';
 import { ModPermissionsSection, ModRuntimeSection, ModSettingsSection, ModVersionSection } from './ModDetailSections';
 import type { ModOps } from './ModsWorkbench';
+import { isModsBridgeAvailable } from '../ipc';
+import { BrowserModActions } from '../web/BrowserModActions';
 
 // One empty list for every render: a fresh `[]` from a store selector re-renders without end.
 const NO_CATEGORIES: readonly ModMarketCategory[] = [];
@@ -80,6 +82,7 @@ type ModDetailPaneProps = {
 export const ModDetailPane: React.FC<ModDetailPaneProps> = ({ item, narrow, cost, progress, isDaylight, theme, classes, ops, onBack, onNotice }) => {
     const { t, i18n } = useTranslation();
     const mod = item.installed;
+    const browser = !isModsBridgeAvailable();
     const market = item.market;
     const awesome = item.awesome;
     const busy = Boolean(progress && progress.phase !== 'error' && progress.phase !== 'done');
@@ -96,10 +99,10 @@ export const ModDetailPane: React.FC<ModDetailPaneProps> = ({ item, narrow, cost
         const list: Array<{ id: Tab; label: string; dot?: boolean }> = [{ id: 'readme', label: t('mods.view.tabReadme') }];
         if (mod) list.push({ id: 'settings', label: t('mods.view.tabSettings') });
         if (!awesome) list.push({ id: 'permissions', label: t('mods.view.tabPermissions') });
-        if (mod) list.push({ id: 'runtime', label: t('mods.view.tabRuntime'), dot: Boolean(mod.error && mod.error !== 'community-off') || mod.trustStale });
+        if (mod && !browser) list.push({ id: 'runtime', label: t('mods.view.tabRuntime'), dot: Boolean(mod.error && mod.error !== 'community-off') || mod.trustStale });
         if (!awesome) list.push({ id: 'version', label: t('mods.view.tabVersion') });
         return list;
-    }, [awesome, mod, t]);
+    }, [awesome, browser, mod, t]);
     // An installed mod opens on its own settings, the way the old list row did; anything else on its README.
     const [tab, setTab] = useState<Tab>(mod ? 'settings' : 'readme');
     // On another mod, or when this one is installed or removed; not on every refresh of the list, which hands over
@@ -124,11 +127,12 @@ export const ModDetailPane: React.FC<ModDetailPaneProps> = ({ item, narrow, cost
         ...(mod ? [{ id: 'toggle', label: modOn ? t('mods.view.disable') : t('mods.view.enable'), onSelect: () => ops.toggle(mod.id, !modOn) }] : []),
         ...(mod?.rangeOverridden ? [{ id: 'revoke', label: t('mods.view.revokeForced'), onSelect: () => ops.revokeRange(mod.id) }] : []),
         ...(feedback.url ? [{ id: 'feedback', label: t('mods.view.reportIssue'), icon: Bug, onSelect: () => { void openOutsideLink(feedback.url as string); } }] : []),
-        { id: 'directory', label: t('mods.openDirectory'), onSelect: () => ops.openDirectory() },
+        ...(!browser ? [{ id: 'directory', label: t('mods.openDirectory'), onSelect: () => ops.openDirectory() }] : []),
         ...(canUninstall(item) && mod ? [{ id: 'uninstall', label: t('mods.view.uninstall'), onSelect: () => ops.uninstall(mod.id) }] : []),
     ];
 
     const primary = (() => {
+        if (browser && !awesome) return <BrowserModActions item={item} />;
         switch (action.kind) {
             case 'open': return <Button variant="primary" icon={ExternalLink} onClick={() => { void openOutsideLink(action.url); }}>{t('mods.view.openRepository')}</Button>;
             case 'busy': return <Button variant="primary" icon={Download} disabled onClick={() => {}}>{t(`mods.view.phase.${progress?.phase ?? 'download'}`)}</Button>;
@@ -185,10 +189,10 @@ export const ModDetailPane: React.FC<ModDetailPaneProps> = ({ item, narrow, cost
                     {item.description ? <p className="text-[12.5px] leading-[19px] text-[color:var(--st-t2)]">{item.description}</p> : null}
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         {primary}
-                        {action.kind === 'update' && mod ? (
+                        {!browser && action.kind === 'update' && mod ? (
                             <Button onClick={() => ops.toggle(mod.id, !modOn)}>{modOn ? t('mods.view.disable') : t('mods.view.enable')}</Button>
                         ) : null}
-                        {canUninstall(item) && mod ? <Button variant="quiet" onClick={() => ops.uninstall(mod.id)}>{t('mods.view.uninstall')}</Button> : null}
+                        {!browser && canUninstall(item) && mod ? <Button variant="quiet" onClick={() => ops.uninstall(mod.id)}>{t('mods.view.uninstall')}</Button> : null}
                         {item.kind === 'mod' ? (
                             <div ref={menuRef} className="inline-flex">
                                 <Button icon={MoreHorizontal} tip={t('mods.view.more')} onClick={() => setMenuOpen((open) => !open)} />

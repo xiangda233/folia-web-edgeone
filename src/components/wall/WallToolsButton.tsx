@@ -12,6 +12,7 @@ import { WallToolsQuickRow, WallToolsRow, type WallToolsEntry, type WallToolsQui
 import { useWallToolsCommonActions } from './useWallToolsCommonActions';
 import { WallToolsQueueIsland } from './WallToolsQueueIsland';
 import { useWallToolsHost } from './wallToolsHost';
+import { useFullAccess } from '../../extensions/guest/access';
 import './WallToolsButton.css';
 
 // src/components/wall/WallToolsButton.tsx
@@ -75,6 +76,7 @@ const resolveSlot = (slot: WallToolsQuickSlot | undefined): WallToolsQuickAction
 /** 按钮与面板本身（dock 里与就地渲染都画这一份）。 */
 export function WallToolsSurface({ idPrefix, label, isDaylight, destination, entries, help, above }: WallToolsButtonProps) {
     const { t } = useTranslation();
+    const fullAccess = useFullAccess();
     const [isOpen, setIsOpen] = useState(false);
     const [showHelp, setShowHelp] = useState(false);
     // 面板正在随这次打开浮现：浮岛与它同时挂上时晚一拍出现（下面的面板先到，浮岛跟上）；面板入场动画结束后复位，
@@ -262,6 +264,7 @@ export function WallToolsSurface({ idPrefix, label, isDaylight, destination, ent
                 slideIcon={Command}
                 slideTitle={t('options.gridSlideTargetCommandPalette')}
                 onSlide={handleOpenCommandPalette}
+                slideDisabled={!fullAccess}
                 isDaylight={isDaylight}
                 accentColor="var(--text-accent)"
                 accentForeground="var(--text-on-accent, #ffffff)"

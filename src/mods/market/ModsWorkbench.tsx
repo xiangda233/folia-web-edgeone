@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Boxes, CheckSquare, CircleCheck, CloudOff, Download, ExternalLink, FolderOpen, Power, RefreshCw, Store, TriangleAlert, Upload, X } from 'lucide-react';
+import { AlertCircle, CheckSquare, CircleCheck, CloudOff, Download, ExternalLink, FolderOpen, Power, RefreshCw, Store, TriangleAlert, Upload, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Theme } from '@/types';
 import { DEFAULT_THEME } from '@/services/baseThemes';
@@ -107,10 +107,14 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
 
     // The main process loads or unloads every mod when the master switch flips, so the list is read again then.
     useEffect(() => {
+        if (!bridgeAvailable) {
+            void useModMarketStore.getState().load();
+            return;
+        }
         bindEvents();
         void refresh();
         if (modSystemEnabled) void useModMarketStore.getState().load();
-    }, [bindEvents, refresh, modSystemEnabled]);
+    }, [bridgeAvailable, bindEvents, refresh, modSystemEnabled]);
 
     // A palette command asked for a search ("@updates"): show it, with the list in view.
     const requestedQuery = useModMarketStore((state) => state.requestedQuery);
@@ -159,6 +163,7 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
             const answer = await market().install(modId);
             const name = market().catalog?.mods.find((entry) => entry.id === modId)?.name ?? modId;
             report(answer, 'install-failed', before ? t('mods.view.updated', { name }) : t('mods.view.installed', { name }));
+            if (!bridgeAvailable) return;
             // New files land disabled (their approval is bound to the old ones): the one confirmation follows at once
             // for a new install and for an update of a mod that was on.
             if (answer.ok && (!before || before.enabled)) {
@@ -177,6 +182,10 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
                 void market().uninstall(modId).then((answer) => report(answer, 'uninstall-failed', t('mods.view.uninstalled', { id: modId })));
             },
             toggle: (modId, on) => {
+                if (!bridgeAvailable) {
+                    void import('../web/useBrowserMods').then(({ useBrowserMods }) => useBrowserMods.getState().toggle(modId, on));
+                    return;
+                }
                 const mod = useModsStore.getState().mods.find((entry) => entry.id === modId);
                 if (!mod) return;
                 void switchModOn(mod, on, toggleMod).then((answer) => report(answer, 'enable-failed'));
@@ -198,7 +207,7 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
                 void useModsStore.getState().openModsDirectory().then((answer) => report(answer, 'open-directory-failed', t('mods.directoryOpened')));
             },
         };
-    }, [report, t, toggleMod]);
+    }, [bridgeAvailable, report, t, toggleMod]);
 
     const updatable = items.filter((item) => item.hasUpdate).map((item) => item.id);
 
@@ -210,7 +219,7 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
         { id: 'select', label: selectionMode ? t('mods.selectionCancel') : t('mods.selectionMode'), icon: CheckSquare, onSelect: () => toggleSelectionMode() },
         { id: 'autoCheck', label: t('mods.view.autoCheck'), chosen: autoCheck, onSelect: () => useModMarketStore.getState().setAutoCheck(!autoCheck) },
         { id: 'site', label: t('mods.view.openSite'), icon: ExternalLink, onSelect: () => { void openOutsideLink(MOD_MARKET_URL); } },
-    ];
+    ].filter(item => bridgeAvailable || ['refresh', 'updateAll', 'site'].includes(item.id));
 
     function toggleSelectionMode() {
         setSelectionMode((on) => !on);
@@ -252,16 +261,7 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
         }
     };
 
-    if (!bridgeAvailable) {
-        return (
-            <div className={`flex flex-col items-center gap-2 rounded-xl border px-4 py-8 text-center ${classes.card}`} style={{ color: 'var(--text-secondary)' }}>
-                <Boxes size={26} className="opacity-60" />
-                <span className="text-sm opacity-70">{t('mods.desktopOnly')}</span>
-            </div>
-        );
-    }
-
-    if (!modSystemEnabled) {
+    if (bridgeAvailable && !modSystemEnabled) {
         return (
             <div className={`flex flex-col items-center gap-2 rounded-xl border px-4 py-8 text-center ${classes.card}`}>
                 <Power size={24} className="opacity-50" style={{ color: 'var(--text-secondary)' }} />
@@ -277,6 +277,7 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
 
     const status = (
         <>
+            {!bridgeAvailable ? <p className="px-1 text-xs leading-relaxed text-[color:var(--st-t2)]">{t('mods.web.marketHint')}</p> : null}
             {startSkipped ? (
                 <div className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[11px] leading-relaxed ${classes.warning}`}>
                     <Power size={13} className="mt-px shrink-0" />
@@ -326,6 +327,7 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
 
     const sidebar = (
         <ModsSidebar
+            readOnly={false}
             query={query}
             onQueryChange={setQuery}
             sort={sort}
@@ -373,7 +375,7 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
             }}
             onNotice={setNotice}
         />
-    ) : (
+    ) : !bridgeAvailable ? null : (
         <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-[color:var(--st-t3)]">
             <Upload size={22} className="opacity-60" />
             <span className="text-[13px]">{t('mods.empty')}</span>
@@ -396,13 +398,13 @@ export const ModsWorkbench: React.FC<ModsWorkbenchProps> = ({ classes, isDayligh
             ref={rootRef}
             data-mods-workbench={wide ? 'wide' : 'narrow'}
             className={fill ? 'relative h-full' : 'relative'}
-            onDragEnter={() => { dragDepthRef.current += 1; setIsDragging(true); }}
+            onDragEnter={bridgeAvailable ? () => { dragDepthRef.current += 1; setIsDragging(true); } : undefined}
             onDragOver={(event) => event.preventDefault()}
             onDragLeave={() => {
                 dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
                 if (dragDepthRef.current === 0) setIsDragging(false);
             }}
-            onDrop={handleDropZip}
+            onDrop={bridgeAvailable ? handleDropZip : (event) => event.preventDefault()}
         >
             {isDragging ? (
                 <motion.div

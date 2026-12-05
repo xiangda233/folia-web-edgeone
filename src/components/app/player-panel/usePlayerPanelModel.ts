@@ -7,6 +7,7 @@ import { useAppViewStore } from '../../../stores/useAppViewStore';
 import { useAppChromeStore } from '../../../stores/useAppChromeStore';
 import { useLibraryStore } from '../../../stores/useLibraryStore';
 import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
+import { useEffectiveAudioQuality } from '../../../extensions/guest/access';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
 import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
@@ -60,7 +61,7 @@ export const usePlayerPanelModel = ({
     const useCoverColorBg = useThemeSettingsStore(state => state.useCoverColorBg);
     const volume = useAudioSettingsStore(state => state.volume);
     const isMuted = useAudioSettingsStore(state => state.isMuted);
-    const audioQuality = useAudioSettingsStore(state => state.audioQuality);
+    const audioQuality = useEffectiveAudioQuality();
     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
     const transparentPlayerBackground = usePlayerChromeSettingsStore(state => state.transparentPlayerBackground);
     const showOpenPanelCloseButton = usePlayerChromeSettingsStore(state => state.showOpenPanelCloseButton);

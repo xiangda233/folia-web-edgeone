@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Lock, NotebookPen, Save, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useReducedMotionFor } from '../../hooks/useReducedMotionFor';
+import { useFullAccess } from '../../extensions/guest/access';
 import { setStatusMessage } from '../../stores/useStatusMessageStore';
 import { openScratchpadQueueCanvas } from '../../stores/useScratchpadStore';
 import type { WallToolsHost } from './wallToolsHost';
@@ -87,6 +88,7 @@ export type QueueIslandSearch = {
 
 export function WallToolsQueueIslandHeader({ host, count, readOnly, canSave, announce, isDragging, search, onOpenScratchpad }: WallToolsQueueIslandHeaderProps) {
     const { t } = useTranslation();
+    const fullAccess = useFullAccess();
     const reduceMotion = useReducedMotionFor('uiMicroMotion');
     const headerRef = useRef<HTMLElement>(null);
     const searchButtonRef = useRef<HTMLButtonElement>(null);
@@ -217,7 +219,7 @@ export function WallToolsQueueIslandHeader({ host, count, readOnly, canSave, ann
                         <span className="sr-only">{t('wallTools.queueStageReadOnly')}</span>
                     </span>
                 )}
-                {!naming && count > 0 && (
+                {fullAccess && !naming && count > 0 && (
                     <button
                         type="button"
                         className="lattice-tools-island-header-action"

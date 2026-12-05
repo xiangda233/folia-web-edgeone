@@ -19,7 +19,8 @@ const languages = (): string[] => {
 const localeFileUrl = (mod: ModRuntimeInfo, language: string): string | null => {
     const folder = (mod.locales ?? '').replace(/^\.?\/+/, '').replace(/\/+$/, '');
     if (!folder || !mod.clientUrl) return null;
-    const origin = /^folia-mod:\/\/[^/]+\//.exec(mod.clientUrl)?.[0];
+    const origin = /^folia-mod:\/\/[^/]+\//.exec(mod.clientUrl)?.[0]
+        ?? /^https?:\/\/[^/]+\/__folia_mods\/[a-z0-9-]+\/[a-f0-9]{64}\//.exec(mod.clientUrl)?.[0];
     return origin ? `${origin}${folder}/${language}.json` : null;
 };
 

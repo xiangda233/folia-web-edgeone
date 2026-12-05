@@ -12,6 +12,8 @@ import { MODS_QUERY_FILTERS, toggleModsQueryToken } from './modsQuery';
 import { primaryActionOf } from './modActions';
 import { ModListEntry } from './ModListEntry';
 import type { ModOps } from './ModsWorkbench';
+import { BrowserModActions } from '../web/BrowserModActions';
+import { isModsBridgeAvailable } from '../ipc';
 
 // src/mods/market/ModsSidebar.tsx
 // The left side of the mods view: the search box with its filter, sort and "⋯" menus, then either the
@@ -27,6 +29,7 @@ const ICON_BUTTON = 'st-t-fast inline-flex h-8 w-8 shrink-0 items-center justify
 const EntryAction: React.FC<{ item: ModViewItem; progress: ModMarketProgress | null; ops: ModOps; theme: Theme; classes: ModManagerClasses }> = ({ item, progress, ops, theme, classes }) => {
     const { t } = useTranslation();
     const busy = Boolean(progress && progress.phase !== 'error' && progress.phase !== 'done');
+    if (!isModsBridgeAvailable() && !item.awesome) return <BrowserModActions item={item} compact />;
     const action = primaryActionOf(item, busy);
     switch (action.kind) {
         case 'open': return (
@@ -54,6 +57,7 @@ const EntryAction: React.FC<{ item: ModViewItem; progress: ModMarketProgress | n
 };
 
 type ModsSidebarProps = {
+    readOnly?: boolean;
     query: string;
     onQueryChange: (query: string) => void;
     sort: ModsSort;
@@ -77,7 +81,7 @@ type ModsSidebarProps = {
 };
 
 export const ModsSidebar: React.FC<ModsSidebarProps> = ({
-    query, onQueryChange, sort, onSortChange, sections, results, categories, categoryLabel, activeKey, selectionMode, checkedIds,
+    readOnly = false, query, onQueryChange, sort, onSortChange, sections, results, categories, categoryLabel, activeKey, selectionMode, checkedIds,
     progress, moreItems, status, isDaylight, theme, classes, ops, onOpen, onToggleChecked,
 }) => {
     const { t } = useTranslation();
@@ -147,6 +151,7 @@ export const ModsSidebar: React.FC<ModsSidebarProps> = ({
                 <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg bg-[var(--st-fill)] px-2.5 focus-within:shadow-[0_0_0_1px_var(--st-accent)]">
                     <Search size={13} className="shrink-0 text-[color:var(--st-t3)]" />
                     <input
+                        disabled={readOnly}
                         value={query}
                         onChange={(event) => onQueryChange(event.target.value)}
                         placeholder={t('mods.view.searchPlaceholder')}
@@ -160,13 +165,13 @@ export const ModsSidebar: React.FC<ModsSidebarProps> = ({
                         </button>
                     ) : null}
                 </label>
-                <button ref={filterRef} type="button" className={ICON_BUTTON} title={t('mods.view.filterMenu')} aria-label={t('mods.view.filterMenu')} aria-haspopup="menu" aria-expanded={menu === 'filter'} onClick={() => setMenu(menu === 'filter' ? null : 'filter')}>
+                <button ref={filterRef} type="button" disabled={readOnly} className={ICON_BUTTON} title={t('mods.view.filterMenu')} aria-label={t('mods.view.filterMenu')} aria-haspopup="menu" aria-expanded={menu === 'filter'} onClick={() => setMenu(menu === 'filter' ? null : 'filter')}>
                     <Filter size={14} />
                 </button>
-                <button ref={sortRef} type="button" className={ICON_BUTTON} title={t('mods.view.sortMenu')} aria-label={t('mods.view.sortMenu')} aria-haspopup="menu" aria-expanded={menu === 'sort'} onClick={() => setMenu(menu === 'sort' ? null : 'sort')}>
+                <button ref={sortRef} type="button" disabled={readOnly} className={ICON_BUTTON} title={t('mods.view.sortMenu')} aria-label={t('mods.view.sortMenu')} aria-haspopup="menu" aria-expanded={menu === 'sort'} onClick={() => setMenu(menu === 'sort' ? null : 'sort')}>
                     <ListFilter size={14} />
                 </button>
-                <button ref={moreRef} type="button" className={ICON_BUTTON} title={t('mods.view.more')} aria-label={t('mods.view.more')} aria-haspopup="menu" aria-expanded={menu === 'more'} onClick={() => setMenu(menu === 'more' ? null : 'more')}>
+                <button ref={moreRef} type="button" disabled={readOnly} className={ICON_BUTTON} title={t('mods.view.more')} aria-label={t('mods.view.more')} aria-haspopup="menu" aria-expanded={menu === 'more'} onClick={() => setMenu(menu === 'more' ? null : 'more')}>
                     <MoreHorizontal size={14} />
                 </button>
                 <Menu anchorRef={filterRef} open={menu === 'filter'} onClose={() => setMenu(null)} label={t('mods.view.filterMenu')} items={filterItems} align="end" />

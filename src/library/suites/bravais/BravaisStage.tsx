@@ -670,13 +670,14 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
                 panel={panelActions}
                 openShortcut={interactions.openShortcut}
             />
-            {!isGuest() && <BravaisStageChrome
+            <BravaisStageChrome
+                hideBack={isGuest()}
                 isDaylight={isDaylight}
                 toolsClaimed={(isInteractive && owned) || handoff.role === 'out'}
                 back={back}
                 locatePlaying={locatePlaying}
                 onOpenLattice={onOpenLattice}
-            />}
+            />
         </section>
     );
 };

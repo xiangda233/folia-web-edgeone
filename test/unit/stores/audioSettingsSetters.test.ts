@@ -19,7 +19,7 @@ const storage = vi.hoisted(() => {
 });
 
 import i18n from '@/i18n/config';
-import { useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
+import { GUEST_AUDIO_QUALITY_KEY, resolveStoredGuestAudioQuality, useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
 import { useStatusMessageStore } from '@/stores/useStatusMessageStore';
 
 // test/unit/stores/audioSettingsSetters.test.ts
@@ -94,5 +94,18 @@ describe('handleSetLoopMode', () => {
             ['off', i18n.t('player.loopOff')],
         ]);
         expect(storage.get('player_loop_mode')).toBe('off');
+    });
+});
+
+describe('guest audio quality', () => {
+    it('defaults to the highest preset and persists the guest choice separately', () => {
+        expect(resolveStoredGuestAudioQuality(null)).toBe('hires');
+        expect(resolveStoredGuestAudioQuality('unknown')).toBe('hires');
+        expect(useAudioSettingsStore.getState().guestAudioQuality).toBe('hires');
+        useAudioSettingsStore.getState().setGuestAudioQuality('lossless');
+        expect(storage.get(GUEST_AUDIO_QUALITY_KEY)).toBe('lossless');
+        expect(resolveStoredGuestAudioQuality(storage.get(GUEST_AUDIO_QUALITY_KEY) ?? null)).toBe('lossless');
+        expect(useAudioSettingsStore.getState().audioQuality).toBe(initialAudio.audioQuality);
+        expect(storage.has('default_audio_quality')).toBe(false);
     });
 });

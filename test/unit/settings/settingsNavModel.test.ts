@@ -36,7 +36,7 @@ describe('settingsNavModel', () => {
             .filter(section => section.electronOnly).length;
 
         expect(ids).not.toContain('desktop');
-        expect(ids).not.toContain('mods');
+        expect(groups.find(group => group.id === 'advanced')?.items.map(item => item.id)).toContain('mods');
         expect(ids).toContain('ai');
         expect(ids).not.toContain('sources');
         expect(ids).toHaveLength(ALL_SECTIONS.length - desktopOnlyCount);

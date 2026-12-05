@@ -1736,6 +1736,17 @@ export default {
     }
   },
   "mods": {
+    "web": {
+      "changedInAnotherTab": "Mod ini telah berubah di tab lain. Muat ulang halaman ini sebelum melanjutkan.",
+      "localOnly": "Mod yang kompatibel dipasang di browser ini. Mod desktop tersedia di pasar resmi.",
+      "marketHint": "Edisi web ini merupakan adaptasi yang dikelola pihak ketiga. Mod di pasar terutama dikembangkan untuk klien desktop resmi, dan pembuatnya mungkin belum menyesuaikan atau mengujinya untuk lingkungan browser. Laporkan masalah pemasangan, pengaktifan, atau penggunaan kepada pengelola edisi web ini.",
+      "desktopRequired": "Perlu versi desktop",
+      "versionRequired": "Versi tidak kompatibel",
+      "installHint": "Aktifkan setelah memasang atau memperbarui. Mod berjalan sebagai kode situs; berkas dan status disimpan di browser ini.",
+      "compatibilityHint": "Mod ini memerlukan fitur desktop atau rentang versi host yang berbeda. Buka halaman pasar resmi untuk detail.",
+      "workerRequired": "Muat ulang untuk memperbarui pemuat mod, lalu aktifkan kembali. Gunakan HTTPS atau localhost dan izinkan penyimpanan situs.",
+      "error": "Operasi mod belum selesai. Periksa koneksi dan penyimpanan browser, lalu coba lagi."
+    },
     "homeBackToLibrary": "Kembali ke pustaka",
     "homePageNavigation": "Halaman beranda",
     "title": "Manajer Mod",
@@ -7628,5 +7639,17 @@ export default {
         "select": "Seret kotak di tempat kosong untuk memilih kartu di dalamnya; {{mod}}-klik sebuah kartu untuk menambah atau menguranginya. Sebuah panel mengambang di samping kartu yang dipilih: tambahkan ke antrean, tambahkan ke daftar putar, keluarkan, batalkan pilihan. Bila pilihan berasal dari sumber berbeda, tambahkan ke daftar putar menjadi abu-abu."
       }
     }
+  },
+  "webVideoExport": {
+    "title": "Ekspor video",
+    "hint": "Pilih tab ini dan bagikan audio tab. Video disimpan saat lagu selesai atau saat Anda berhenti berbagi. Tekan Esc untuk membatalkan. Rekaman berlangsung sesuai ukuran tab dan tidak memiliki latar transparan.",
+    "unsupported": "Gunakan Chrome atau Edge desktop yang mendukung berbagi tab dan audio tab.",
+    "wrongTab": "Hanya pilih tab Folia ini, bukan halaman lain, jendela, atau layar.",
+    "noAudio": "Audio tab tidak dibagikan. Aktifkan berbagi audio tab lalu coba lagi.",
+    "tooLarge": "Rekaman melampaui 192 MB. Rekam dalam segmen yang lebih pendek.",
+    "empty": "Tidak ada video yang direkam. Coba lagi.",
+    "interrupted": "Rekaman terputus. Coba lagi.",
+    "notShared": "Tab tidak dibagikan. Video tidak dibuat.",
+    "downloaded": "Video telah dibuat dan sedang diunduh oleh peramban."
   }
 } as const;

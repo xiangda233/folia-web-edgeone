@@ -29,8 +29,9 @@ type Props = {
     onShuffle: (songs: SongResult[]) => void;
     onToggle: () => void;
     onEnterPlayer: () => void;
+    onOpenLattice: () => void;
 };
-export default function GuestCollection({ theme, isDaylight, isInteractive, onPlay, onPlayAll, onShuffle, onToggle, onEnterPlayer }: Props) {
+export default function GuestCollection({ theme, isDaylight, isInteractive, onPlay, onPlayAll, onShuffle, onToggle, onEnterPlayer, onOpenLattice }: Props) {
     const { t } = useTranslation();
     const [index, setIndex] = useState(0);
     const [attempt, retry] = useState(0);
@@ -112,7 +113,7 @@ export default function GuestCollection({ theme, isDaylight, isInteractive, onPl
                 {collection && <React.Suspense fallback={null}>
                     <LibrarySuiteStageSlot stage={stage} theme={theme} isDaylight={isDaylight}
                         isInteractive={isInteractive} navigation={navigation}
-                        onTogglePlayback={onToggle} onEnterPlaybackView={onEnterPlayer} />
+                        onTogglePlayback={onToggle} onEnterPlaybackView={onEnterPlayer} onOpenLattice={onOpenLattice} />
                     <BravaisCollection key={collectionKey(collection)} collection={collection}
                         resource={resource} playback={playback} mutations={null} localSongs={[]}
                         theme={theme} isDaylight={isDaylight} isInteractive={isInteractive}

@@ -117,6 +117,7 @@ import { useSleepTimer } from './hooks/useSleepTimer';
 import { useProviderNotices } from './components/app/useProviderNotices';
 import { useLocalLibraryAutoScan } from './hooks/useLocalLibraryAutoScan';
 import { useElectronVideoExportController } from './hooks/useElectronVideoExportController';
+import { BrowserVideoExportContext, useBrowserVideoExport } from './components/app/video-export/useBrowserVideoExport';
 import { useElectronWindowPlaybackHandoff } from './components/app/playback/restore/useElectronWindowPlaybackHandoff';
 import { useMediaSessionBridge } from './hooks/useMediaSessionBridge';
 import { usePlayerChromeAutoHide } from './hooks/usePlayerChromeAutoHide';
@@ -193,7 +194,7 @@ import { usePlaybackRuntimeRefs } from './components/app/playback/usePlaybackRun
 import { useElectronWindowChrome } from './hooks/useElectronWindowChrome';
 import { runTransportButtonAction, useTransportCommandRefs } from './components/app/playback/bridges/useTransportCommandRefs';
 import GuestCollection from './extensions/guest/GuestCollection';
-import { useFullAccess, guestFeatureEnabled, clearGuestTracks } from './extensions/guest/access';
+import { useFullAccess, guestFeatureEnabled, clearGuestTracks, useEffectiveAudioQuality } from './extensions/guest/access';
 import { useAccountReads } from './hooks/useAccountReads';
 import { useAudioOutputDevice } from './hooks/useAudioOutputDevice';
 import { useThemeQuickEditorContext } from './hooks/useThemeQuickEditorContext';
@@ -439,8 +440,8 @@ export default function App() {
     // and related actions like toggling cover color backgrounds and static mode,
     // as well as setting daylight mode preference
     useAppPreferences();
+    const audioQuality = useEffectiveAudioQuality();
     const {
-        audioQuality,
         queueAddBehavior,
         loopMode,
         volume,
@@ -1459,6 +1460,8 @@ export default function App() {
         pausePlayback,
         resumePlayback,
     });
+
+    const browserVideoExport = useBrowserVideoExport({ isElectronWindow, audioRef, navigateToPlayer, pausePlayback, resumePlayback });
 
     useStagePlayerSearchBridge();
     // Stable for the remote-command listener's deps; the cycle skips loop-all in Personal FM.
@@ -2819,7 +2822,7 @@ export default function App() {
                         /> : <GuestCollection theme={theme} isDaylight={isDaylight} isInteractive={shouldShowHomeSurface}
                             onPlay={(song, queue) => { void playSong(song, queue, false); }}
                             onPlayAll={playOnlineQueueFromStart} onShuffle={playOnlineQueueShuffled}
-                            onToggle={togglePlay} onEnterPlayer={navigateToPlayer} />
+                            onToggle={togglePlay} onEnterPlayer={navigateToPlayer} onOpenLattice={navigateToLattice} />
                     ) : null}
                 </motion.div>
             </div>
@@ -3006,7 +3009,9 @@ export default function App() {
                 onQueryCommit={commandPalette.commitQuery}
             />}
 
-            <AppDialogs model={appDialogsModel} belowGuestToolbar={!fullAccess && shouldShowHomeSurface} />
+            <BrowserVideoExportContext.Provider value={browserVideoExport}>
+                <AppDialogs model={appDialogsModel} belowGuestToolbar={!fullAccess && shouldShowHomeSurface} />
+            </BrowserVideoExportContext.Provider>
             {/* 登录窗口挂在最外层：每个资料库界面（网格、Bravais、文本）都用 openLoginWindow 打开同一个窗口。 */}
             <LoginHost account={accountController} />
             {signOutDialog}

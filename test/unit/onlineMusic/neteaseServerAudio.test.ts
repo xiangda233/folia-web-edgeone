@@ -28,7 +28,7 @@ describe('server-owned guest audio', () => {
         const { api, requestServerAudio, handle } = fixture();
         expect((await handle('song/url/v1', { id: '99' }, 'MUSIC_U=private-owner'))?.status).toBe(403);
         expect(requestServerAudio).not.toHaveBeenCalled();
-        const answer = await handle('song/url/v1', { id: '42', cookie: 'MUSIC_U=caller', level: 'lossless', unblock: 'true' },
+        const answer = await handle('song/url/v1', { id: '42', cookie: 'MUSIC_U=caller', level: 'standard', unblock: 'true' },
             'MUSIC_U=private-owner; __csrf=owner-csrf; deviceId=untrusted-device; extra=discard');
         expect(api.playlist_detail).toHaveBeenCalledWith({ id: '123', n: 100000, cookie: {}, timeout: 10000 });
         expect(requestServerAudio).toHaveBeenCalledExactlyOnceWith('song_url_v1', {
@@ -37,6 +37,27 @@ describe('server-owned guest audio', () => {
         });
         expect(answer).toEqual({ status: 200, body: { code: 200, data: [{ id: 42, code: 200, url: 'https://example.test/audio', freeTrialInfo: null }] } });
         expect(JSON.stringify(answer)).not.toContain('private-owner');
+        expect(api.song_url_v1).not.toHaveBeenCalled();
+    });
+
+    it.each(['standard', 'exhigh', 'lossless', 'hires'])('uses the isolated server credential for %s', async level => {
+        const { api, requestServerAudio, handle } = fixture();
+        const answer = await handle('song/url/v1', { id: '42', level }, 'MUSIC_U=private-owner');
+        expect(requestServerAudio).toHaveBeenCalledExactlyOnceWith('song_url_v1', expect.objectContaining({
+            level, cookie: { MUSIC_U: 'private-owner', deviceId: 'server-device' }, unblock: false,
+        }));
+        expect(api.song_url_v1).not.toHaveBeenCalled();
+        expect(JSON.stringify(answer)).not.toContain('private-owner');
+    });
+
+    it('keeps the same credential across quality fallback', async () => {
+        const { api, requestServerAudio, handle } = fixture();
+        requestServerAudio.mockResolvedValueOnce({ status: 200, body: { code: 200, data: [{ code: 404, url: null }] } });
+        await handle('song/url/v1', { id: '42', level: 'hires' }, 'MUSIC_U=private-owner');
+        expect(requestServerAudio.mock.calls.map(([, options]) => options)).toEqual([
+            expect.objectContaining({ level: 'hires', cookie: { MUSIC_U: 'private-owner', deviceId: 'server-device' } }),
+            expect.objectContaining({ level: 'lossless', cookie: { MUSIC_U: 'private-owner', deviceId: 'server-device' } }),
+        ]);
         expect(api.song_url_v1).not.toHaveBeenCalled();
     });
 

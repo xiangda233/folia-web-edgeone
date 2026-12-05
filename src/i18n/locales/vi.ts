@@ -1736,6 +1736,17 @@ export default {
     }
   },
   "mods": {
+    "web": {
+      "changedInAnotherTab": "Mod đã thay đổi trong thẻ khác. Tải lại trang này trước khi tiếp tục.",
+      "localOnly": "Mod tương thích được cài trong trình duyệt này. Mod dành cho máy tính có trên chợ chính thức.",
+      "marketHint": "Chợ Folium chính thức · Tìm kiếm, phân loại và chi tiết. Mod tương thích được lưu trong trình duyệt này.",
+      "desktopRequired": "Cần bản máy tính",
+      "versionRequired": "Phiên bản không tương thích",
+      "installHint": "Bật riêng sau khi cài hoặc cập nhật. Mod chạy như mã của trang; tệp và trạng thái chỉ lưu trong trình duyệt này.",
+      "compatibilityHint": "Mod cần tính năng máy tính hoặc phiên bản máy chủ khác. Mở trang chợ chính thức để xem chi tiết.",
+      "workerRequired": "Tải lại trang để cập nhật bộ nạp mod rồi bật lại. Dùng HTTPS hoặc localhost và cho phép lưu dữ liệu trang.",
+      "error": "Thao tác mod chưa hoàn tất. Kiểm tra mạng và bộ nhớ trình duyệt rồi thử lại."
+    },
     "homeBackToLibrary": "Quay lại thư viện",
     "homePageNavigation": "Chuyển tab trang chủ",
     "title": "Quản lý mod",

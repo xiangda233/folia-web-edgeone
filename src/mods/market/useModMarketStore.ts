@@ -98,13 +98,14 @@ export const useModMarketStore = create<ModMarketState>((set, get) => ({
     },
 
     load: async (options) => {
-        if (!isModsBridgeAvailable()) return;
-        if (!progressBound) {
+        const desktop = isModsBridgeAvailable();
+        if (desktop && !progressBound) {
             progressBound = true;
             subscribeMarketProgress((progress) => set((state) => ({ progress: { ...state.progress, [progress.id]: progress } })));
         }
         set({ loading: true });
-        const result = await getMarketCatalog(options);
+        const result = desktop ? await getMarketCatalog(options)
+            : await (await import('../web/browserMarketCatalog')).getBrowserMarketCatalog(options);
         if (result.ok) {
             set({
                 catalog: result.catalog,
@@ -125,7 +126,8 @@ export const useModMarketStore = create<ModMarketState>((set, get) => ({
         const { readmes } = get();
         if (Object.hasOwn(readmes, url) && (readmes[url].text !== null || readmes[url].error === null)) return;
         set((state) => ({ readmes: { ...state.readmes, [url]: { text: null, error: null } } }));
-        const result = await getMarketReadme(url);
+        const result = isModsBridgeAvailable() ? await getMarketReadme(url)
+            : await (await import('../web/browserMarketCatalog')).getBrowserMarketReadme(url);
         set((state) => ({
             readmes: {
                 ...state.readmes,
@@ -136,9 +138,11 @@ export const useModMarketStore = create<ModMarketState>((set, get) => ({
 
     install: async (modId) => {
         set((state) => ({ progress: { ...state.progress, [modId]: { id: modId, phase: 'download', received: 0 } } }));
-        const answer = await installFromMarket(modId);
+        const desktop = isModsBridgeAvailable();
+        const answer = desktop ? await installFromMarket(modId)
+            : await (await import('../web/useBrowserMods')).useBrowserMods.getState().install(modId, get().catalog?.mods.find(entry => entry.id === modId));
         takeMods(answer);
-        if (answer.ok) await useModsStore.getState().refresh();
+        if (answer.ok && desktop) await useModsStore.getState().refresh();
         set((state) => {
             const progress = answer.ok
                 ? Object.fromEntries(Object.entries(state.progress).filter(([id]) => id !== modId))
@@ -158,9 +162,11 @@ export const useModMarketStore = create<ModMarketState>((set, get) => ({
     },
 
     uninstall: async (modId) => {
-        const answer = await uninstallMod(modId);
+        const desktop = isModsBridgeAvailable();
+        const answer = desktop ? await uninstallMod(modId)
+            : await (await import('../web/useBrowserMods')).useBrowserMods.getState().uninstall(modId);
         takeMods(answer);
-        if (answer.ok) await useModsStore.getState().refresh();
+        if (answer.ok && desktop) await useModsStore.getState().refresh();
         set((state) => ({ updateCount: countUpdates(state.catalog, useModsStore.getState().mods) }));
         return answer;
     },

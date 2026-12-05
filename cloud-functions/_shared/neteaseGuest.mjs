@@ -4,6 +4,10 @@ import { createGuestPlaylistReader, NeteaseGuestError } from './neteaseGuestPlay
 // Public, read-only NetEase audio. No caller credentials or unlocking options reach the native API.
 export { NeteaseGuestError };
 
+const AUDIO_LEVELS = ['hires', 'lossless', 'exhigh', 'standard'];
+const isEmptyAudio404 = answer => Number(answer?.status) === 200 && Number(answer?.body?.code) === 200
+    && Number(answer?.body?.data?.[0]?.code) === 404 && !answer?.body?.data?.[0]?.url;
+
 /**
  * @param {{ api: any, playlistIds: string[], prepareAudio?: () => Promise<string>, requestServerAudio?: (name: string, options: any) => Promise<any>, realIP?: string, now?: () => number }} options
  * realIP is a server-owned egress hint: upstream licensing answers differ by client region, so audio
@@ -57,18 +61,24 @@ export function createNeteaseGuest({ api, playlistIds, prepareAudio, requestServ
                 throw new NeteaseGuestError('guest-key-init', error);
             }
         }
-        if (ownerCookie) options.cookie = { ...ownerCookie, ...options.cookie };
         const requestAudio = async (name, input) => {
             if (!ownerCookie) return api[name](input);
-            try { return projectServerAudio(await requestServerAudio(name, { ...input, cookie: { ...input.cookie } })); }
-            catch (error) { throw new NeteaseGuestError('guest-server-audio', error); }
+            try {
+                return projectServerAudio(await requestServerAudio(name, { ...input, cookie: { ...ownerCookie, ...input.cookie } }));
+            } catch (error) { throw new NeteaseGuestError('guest-server-audio', error); }
         };
-        // Some cloud egress paths receive an empty 404 from XEAPI. Ask the regular standard-quality
-        // endpoint only for that response; preserve usable previews and explicit upstream denials.
-        const answer = await requestAudio('song_url_v1', options);
-        const item = answer?.body?.data?.[0];
-        if (Number(answer?.status) !== 200 || Number(answer?.body?.code) !== 200
-            || Number(item?.code) !== 404 || item?.url) return answer;
+        // Every level for the allowlisted playlist uses the same isolated
+        // server audio transport when configured. Never pass it to the public SDK closure.
+        const requested = route === 'song/url/v1' ? AUDIO_LEVELS.indexOf(params.level) : -1;
+        const levels = AUDIO_LEVELS.slice(requested < 0 ? -1 : requested);
+        for (const level of levels) {
+            const answer = await requestAudio('song_url_v1', { ...options, level });
+            // Do not retry a playable preview, an explicit refusal, or a
+            // transport/rate-limit failure as though the quality alone failed.
+            if (!isEmptyAudio404(answer)) return answer;
+        }
+        // Some cloud egress paths receive an empty 404 from XEAPI even for
+        // standard quality. Preserve the existing authorized legacy fallback.
         return requestAudio('song_url', {
             id: params.id, br: 128000, https: true, unblock: false,
             cookie: options.cookie, timeout: 10000, ...(realIP ? { realIP } : {}),

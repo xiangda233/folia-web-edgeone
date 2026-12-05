@@ -9067,9 +9067,6 @@
     }
   },
   "src/mods/market/ModsWorkbench.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     }

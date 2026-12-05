@@ -10,12 +10,42 @@ describe('native guest NetEase', () => {
         const handle = createNeteaseGuest({ api, playlistIds: ['123'] });
         expect((await handle('song/url/v1', { id: '99' }))?.status).toBe(403);
         expect(api.song_url_v1).not.toHaveBeenCalled();
-        await handle('song/url/v1', { id: '42', level: 'lossless', cookie: 'fake', unblock: 'true' });
+        await handle('song/url/v1', { id: '42', level: 'unsupported', cookie: 'fake', unblock: 'true' });
         expect(api.song_url_v1).toHaveBeenCalledWith({ id: '42', level: 'standard', https: true, unblock: false, cookie: {}, timeout: 10000 });
         expect(api.song_url).toHaveBeenCalledWith({ id: '42', br: 128000, https: true, unblock: false, cookie: {}, timeout: 10000 });
         expect(api.playlist_detail).toHaveBeenCalledTimes(1);
         expect((await handle('playlist/detail', { id: '999' }))?.status).toBe(403);
     });
+    it('descends from the chosen level only across empty audio responses and stops at the first URL', async () => {
+        const empty = { status: 200, body: { code: 200, data: [{ code: 404, url: null }] } };
+        const playable = { status: 200, body: { code: 200, data: [{ code: 200, url: 'https://example.test/audio', level: 'lossless' }] } };
+        const api = {
+            playlist_detail: vi.fn(async () => ({ status: 200, body: { code: 200, playlist: { trackIds: [{ id: 42 }] } } })),
+            song_url_v1: vi.fn(async (_options: { level: string }): Promise<{ status: number; body: { code: number; data: Array<{ code: number; url: string | null; level?: string }> } }> => playable).mockResolvedValueOnce(empty),
+            song_url: vi.fn(),
+        };
+        const handle = createNeteaseGuest({ api, playlistIds: ['123'] });
+        await expect(handle('song/url/v1', { id: '42', level: 'hires', unblock: 'true' })).resolves.toBe(playable);
+        expect(api.song_url_v1.mock.calls).toEqual([
+            [expect.objectContaining({ level: 'hires', cookie: {}, unblock: false })],
+            [expect.objectContaining({ level: 'lossless', cookie: {}, unblock: false })],
+        ]);
+        expect(api.song_url).not.toHaveBeenCalled();
+    });
+
+    it('honors a lower choice and never retries an explicit refusal', async () => {
+        const denial = { status: 200, body: { code: 200, data: [{ code: 403, url: null }] } };
+        const api = {
+            playlist_detail: vi.fn(async () => ({ status: 200, body: { code: 200, playlist: { trackIds: [{ id: 42 }] } } })),
+            song_url_v1: vi.fn(async () => denial),
+            song_url: vi.fn(),
+        };
+        const handle = createNeteaseGuest({ api, playlistIds: ['123'] });
+        await expect(handle('song/url/v1', { id: '42', level: 'exhigh' })).resolves.toBe(denial);
+        expect(api.song_url_v1).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ level: 'exhigh' }));
+        expect(api.song_url).not.toHaveBeenCalled();
+    });
+
     it('prepares audio only for an allowlisted song and passes only a server device identity', async () => {
         const preview = { status: 200, body: { code: 200, data: [{ code: 200, url: 'https://example.test/preview', freeTrialInfo: { start: 0, end: 30 } }] } };
         const api = {

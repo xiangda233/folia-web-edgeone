@@ -90,8 +90,8 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
         id: 'advanced',
         labelKey: 'options.settingsGroupAdvanced',
         sections: [
-            // The loader only exists in the desktop main process; on web there is nothing to switch on.
-            { id: 'mods', icon: Boxes, labelKey: 'options.settingsPageMods', electronOnly: true },
+            // Show the section on web, but keep the desktop mod controls inside the page gated.
+            { id: 'mods', icon: Boxes, labelKey: 'options.settingsPageMods' },
             { id: 'developer', icon: Terminal, labelKey: 'options.settingsPageDeveloper' },
         ],
     },

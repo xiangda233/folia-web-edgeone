@@ -1,0 +1,42 @@
+{
+  "id": "sample-aurora-visualizer",
+  "name": "虹光歌词动画（样例）",
+  "version": "1.0.1",
+  "author": "Folia Mod Samples",
+  "description": "通过 Folium 注册的全屏歌词动画：当前句居中展示，逐字虹光扫过。纯渲染端模组（只有 client 入口），可用于播放、预览与透明导出。",
+  "origin": "official",
+  "channel": "release",
+  "path": "mods/official/sample-aurora-visualizer",
+  "digest": "sha256:c150fae14af8213777fc5e528f096470d7e1bc654df0b16cb10ca5498d21b14f",
+  "keyId": "folium-2026-1",
+  "signedAt": "2026-09-24T19:10:07.802Z",
+  "owners": [],
+  "kind": "standard",
+  "category": "sample",
+  "tags": [],
+  "addedAt": "2026-09-24",
+  "updatedAt": "2026-09-24",
+  "repository": null,
+  "bugs": null,
+  "license": null,
+  "readme": null,
+  "keyLabel": "Folium official",
+  "permissions": [],
+  "experimental": [],
+  "embedOrigins": [],
+  "depends": [],
+  "folia": null,
+  "hasMain": false,
+  "hasClient": true,
+  "download": {
+    "url": "/downloads/sample-aurora-visualizer-1.0.1.zip",
+    "fileName": "sample-aurora-visualizer-1.0.1.zip",
+    "size": 101228,
+    "sha256": "e75774234fc42f34a708068911d377194868a4f67afe4ae2c7e593935ec13501"
+  },
+  "preview": {
+    "url": "/previews/sample-aurora-visualizer-1.0.1.jpg",
+    "width": 1280,
+    "height": 720
+  }
+}

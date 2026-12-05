@@ -1,4 +1,4 @@
-import { canGuestPlay, isGuest } from '../../../../extensions/guest/access';
+import { canGuestPlay, isGuest, useEffectiveAudioQuality } from '../../../../extensions/guest/access';
 import { registerPersonalFmLanding, takePersonalFmLanding } from './personalFmLanding';
 import { usePersonalFmLookahead } from './usePersonalFmLookahead';
 import { usePersonalFmModeStore } from '@/stores/usePersonalFmModeStore';
@@ -314,7 +314,7 @@ export function usePlaybackQueueController({
     // Read here rather than passed in: every one of these lives in a store, a module-level setter or
     // i18n, and App.tsx was naming 15 of them purely to hand them straight back.
     const { t } = useTranslation();
-    const audioQuality = useAudioSettingsStore(state => state.audioQuality);
+    const audioQuality = useEffectiveAudioQuality();
     const loopMode = useAudioSettingsStore(state => state.loopMode);
     const activePlaybackContext = usePlaybackStore(state => state.activePlaybackContext);
     const currentSong = usePlaybackStore(state => state.currentSong);

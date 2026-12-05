@@ -23,7 +23,7 @@ import { AUTOMIX_MAX_OVERLAP_SEC, linesOnClipClock } from './transitionPlanner';
 import { omni } from '../onlineMusic/omni';
 import type { TransitionSettings } from './transitionStrategy';
 import { usePlaybackStore, type TransitionDisplay } from '../../stores/usePlaybackStore';
-import { useAudioSettingsStore } from '../../stores/useAudioSettingsStore';
+import { useEffectiveAudioQuality } from '../../extensions/guest/access';
 import { playbackFade } from '../playbackFade';
 import { getPlaybackRepresentation } from '../playbackRecovery/representationRegistry';
 import { buildNavidromeSourceRevision } from '../playbackRecovery/sourceRevision';
@@ -203,7 +203,7 @@ export function useAutomixDecks({
     const playerState = usePlaybackStore(state => state.playerState);
     // 智能平衡 meters every deck as it plays, Auto Mix or not.
     const balancing = usePlaybackStore(state => state.replayGainMode === 'auto');
-    const audioQuality = useAudioSettingsStore(state => state.audioQuality);
+    const audioQuality = useEffectiveAudioQuality();
 
     const [activeDeck, setActiveDeck] = useState<AutomixDeckId>('A');
     const [tailSrc, setTailSrc] = useState<string | null>(null);
