@@ -8,7 +8,7 @@
 
 **演示站点：[music.yuixd.top](https://music.yuixd.top)**
 
-[部署教程](deploy/edgeone/README.md) · [访客歌单](deploy/edgeone/README.md#修改访客歌单和欢迎语) · [访客播放 Cookie](deploy/edgeone/README.md#访客播放配置网易云-cookie) · [AI 服务](deploy/edgeone/README.md#ai-服务)
+[完整部署教程](#完整部署教程) · [服务器环境变量](#3-配置服务器环境变量) · [访客歌单](#4-配置访客歌单和欢迎语) · [AI 服务](#ai-服务)
 
 > 当前仓库为私有准备版本。部署账号需要仓库访问权限，并授权 EdgeOne 访问本仓库，私有阶段建议通过控制台直接导入 Git 仓库。面向所有用户开放一键部署前，需要公开仓库或提供可公开访问的部署模板。
 
@@ -29,46 +29,117 @@
 
 音乐搜索、登录、音质和播放范围取决于平台接口、版权、账号权益及部署网络。
 
-## 几步部署
+## 完整部署教程
 
-1. 点击上方按钮，或在 EdgeOne Pages 导入 `xiangda233/folia-web-edgeone` 的 **`edgeone` 分支**。
-2. 选择免费套餐，并授权 GitHub 仓库访问权限。
-3. 添加服务器环境变量 **`QQ_SESSION_SECRET`**，填入自己生成的随机密钥。
-4. 使用根目录 [edgeone.json](edgeone.json) 的完整构建配置，创建部署。
-5. 按需配置访客歌单、网易云访客播放 Cookie；使用 AI 时在网页「设置 → AI 服务」中填写自己的 Key。
+### 1. 准备仓库与 EdgeOne Pages
 
-本机装有 Node.js 时，可用以下命令生成 QQ 会话密钥：
+1. 准备 GitHub 账号和腾讯云账号，打开 [EdgeOne Pages 控制台](https://console.cloud.tencent.com/edgeone/pages)。
+2. 如果只是使用当前仓库，部署账号需要本仓库的访问权限；如果想改歌单或跟踪自己的更新，先 Fork 或复制到自己的 GitHub 账号，再导入自己的仓库。
+3. 仓库是私有时，请先授权 EdgeOne 的 GitHub App 访问对应仓库，推荐从控制台手动导入。顶部的「使用 EdgeOne Pages 部署」按钮是快捷入口，不会替你授权，也不会代填密钥。
+
+### 2. 导入 Git 仓库并核对构建设置
+
+在 Pages 新建项目，选择「导入 Git 仓库」，选择 `xiangda233/folia-web-edgeone`（或自己的副本），**生产分支选 `edgeone`，不是 `main`**。在创建页面或「项目设置 → 构建部署配置」核对：
+
+| 设置 | 填写值 |
+| --- | --- |
+| 框架预设 | 可选 Vite，再按下面的仓库配置核对 |
+| 根目录 | 仓库根目录 `.`，不要选 `deploy/edgeone` |
+| Node.js | `24.11.0`，以 [edgeone.json](edgeone.json) 为准 |
+| 安装命令 | `npm ci` |
+| 构建命令 | 使用 [edgeone.json](edgeone.json) 的完整 `buildCommand`，见下方 |
+| 输出目录 | `./dist` |
+| 服务端函数 | 保留仓库根目录下的 `cloud-functions/`，以及 `edgeone.json` 的外部依赖配置 |
+
+如果控制台需要手动填写构建命令，整行复制：
+
+```bash
+node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou npm run build
+```
+
+这条命令会同步访客歌单配置、应用网易云依赖的日志脱敏补丁，并让前端使用本站的 `/api/netease`、`/api/qq`、`/api/kugou`。**不要只填 `npm run build`，也不要只把 `dist` 当成静态网站上传**，后者不会带上这个项目的音乐后端。项目不需要另外租服务器或填写独立的音乐 API 地址。
+
+### 3. 配置服务器环境变量
+
+在 EdgeOne 项目里打开环境变量设置，按需填写。变量名和值分开填，并选中实际使用的环境（正式站选生产，预览单独配置）。
+
+| 变量名 | 值的格式 | 是否必须 |
+| --- | --- | --- |
+| `QQ_SESSION_SECRET` | 自己生成的随机密钥；推荐 64 位十六进制字符串 | 使用 QQ 音乐登录时需要。不同站点分别生成，同一站点升级时不要随意更换 |
+| `NETEASE_SERVER_COOKIE` | `MUSIC_U=你自己的Cookie值` | 可选。只想让访客看歌单、匿名播放，可以留空 |
+
+用本机 Node.js 生成 QQ 会话密钥：
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-**无需手动音乐 API，不等于所有功能都无需配置。** `QQ_SESSION_SECRET` 用于 QQ 会话；`NETEASE_SERVER_COOKIE` 用于可选的访客服务器取流；AI Key 由使用者按需填写。
+**如果要配置网易云 Cookie：** 在自己的网易云网页版登录，在浏览器开发者工具的「应用／存储 → Cookie」找到 `music.163.com` 下的 `MUSIC_U`，复制其值。在 EdgeOne 的 `NETEASE_SERVER_COOKIE` 中填 `MUSIC_U=刚才复制的值`；如需附加 `__csrf`，在后面加 `; __csrf=自己的对应值`。只在你有权使用该账号和内容的范围内配置。
 
-首次部署仍需登录、授权和确认配置。EdgeOne 免费套餐有函数调用、构建等额度，具体以[官方说明](https://edgeone.cloud.tencent.com/pages/document/162936949996421120)和控制台为准；音乐会员及 AI 服务按各自规则计费。
+Cookie 仅用于配置中允许的网易云访客歌单取流，不会作为访客的登录凭据发到浏览器，也不适用于 QQ 或酷狗。**不要给密钥加 `VITE_` 前缀，不要写进 GitHub、歌单 JSON 或网页设置。** 保存或更换环境变量后重新部署；停用可删除该变量后重新部署。
 
-## 访客歌单与完整播放
+### 4. 配置访客歌单和欢迎语
 
-修改 [src/extensions/guest/public-playlists.json](src/extensions/guest/public-playlists.json)，设置自己的公开歌单和欢迎语后重新部署：
+编辑 [src/extensions/guest/public-playlists.json](src/extensions/guest/public-playlists.json)。仓库当前自带一张网易云歌单（`18563412205`），换成自己的公开歌单即可。比如：
 
 ```json
 {
   "playlists": [
     {
       "providerId": "netease",
-      "id": "你的公开歌单ID",
-      "name": "我的精选歌单"
+      "id": "替换成你的公开歌单数字ID",
+      "name": "我的歌单"
     }
   ],
   "welcomeText": "欢迎来到我的音乐世界"
 }
 ```
 
-平台标识支持 `netease`、`qq`、`kugou`。配置中仅填写公开信息；仓库已有当前站点的歌单，可替换成自己的。
+- `providerId`：网易云填 `netease`，QQ 音乐填 `qq`，酷狗填 `kugou`。`id` 填对应平台的歌单 ID，不要填整条分享链接；可在 `playlists` 数组中放多张歌单。
+- `name` 可留空，`welcomeText` 是访客页面显示的欢迎语。只填公开信息。
+- 只改这一个文件就够了，完整构建命令会生成云函数用的访客歌单配置。提交后重新部署。
+- **不填网易云 Cookie 也可以显示歌单和匿名播放。** 本地实测默认歌单 111 首全部加载，《一縷》播放超过 30 秒，《群青》只返回 30 秒试听。能否听完整首和获得无损，取决于单曲版权、账号权益（如有）及平台实际响应。
 
-**网易云访客服务器取流**：在 EdgeOne 服务器环境变量中配置 `NETEASE_SERVER_COOKIE`，值为 `MUSIC_U=你自己的Cookie值`，然后重新部署。Cookie 由服务器用于已配置公开歌单内歌曲的取流，访客无需登录，Cookie 本身不下发到浏览器。该配置只用于网易云，不会让访客获得账号管理权限。
+### 5. 发布后验收
 
-未配置时使用匿名取流；配置后，完整播放仍以账号权益、Cookie 有效性及平台返回结果为准。详细获取、配置、验证和失效处理见 [访客播放教程](deploy/edgeone/README.md#访客播放配置网易云-cookie)。
+1. 在 Pages 点击部署，等待构建和发布成功，先用平台分配的项目地址测试。
+2. 访问 `https://你的域名/api/health`。应收到 JSON，包含 `"status":"ok"` 和 `"service":"Folia API"`。如果返回 404 或 HTML，先检查是否部署了云函数。
+3. 用无痕窗口确认能看到访客歌单。点播至少一首歌，看播放计时、拖动进度条、看歌词；另测一首只提供试听的歌，避免把正常试听当成故障。
+4. 如果启用了 QQ 或网易云登录，另外测试扫码、歌单和播放。健康接口通过不等于所有音乐平台可用。
+5. 需要自己的域名时，先确保项目域名可用，再到 Pages「域名管理」添加自定义域名，按控制台提供的 DNS 记录验证并确认 HTTPS。使用中国大陆可用区时按 [Pages 域名说明](https://edgeone.cloud.tencent.com/pages/document/175191784523485184)核对备案要求。
+
+### 6. 本地构建、更新与回滚
+
+本地只检查前端时，装好 Node.js（版本见 `edgeone.json`），在 **macOS／Linux 终端或 Windows Git Bash** 执行：
+
+```bash
+git clone --branch edgeone https://github.com/xiangda233/folia-web-edgeone.git
+cd folia-web-edgeone
+npm ci
+node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou npm run build
+npm exec -- vite preview --host 127.0.0.1
+```
+
+用终端显示的地址打开页面。私有仓库需要自己的 GitHub 授权；如果你用的是 Fork，把克隆地址换成自己的。**这组命令只在本地构建和预览前端，不会启动 EdgeOne 云函数。** 要验收 `/api/health`、登录和实际播放，建议使用 Pages 的 Git 预览部署（或独立测试项目），不要把本地静态预览的 `/api` 失败误判为线上故障。
+
+- **更新：** 向项目关联的仓库和生产分支推送之后，到 Pages 检查新部署。如果用自己的 Fork 或副本，先把上游改动合入自己的部署分支，再推送；发布前核对自己的歌单配置。
+- **换仓库：** 把代码复制到新仓库，不会自动改变旧站点的关联。检查实际关联的仓库和分支；如需改用新仓库，按控制台支持的方式重新关联或新建项目，并在新项目单独配置环境变量。
+- **回滚：** 优先在部署记录中切回最近一次健康版本（如果控制台提供回滚），或使用 Git 撤销出问题的提交后重新部署。先确认构建版本，再刷新浏览器；不要一上来清除网站数据，以免丢失登录、模组和本地设置。
+
+### 常见故障
+
+| 现象 | 先检查什么 |
+| --- | --- |
+| 导入时找不到仓库 | GitHub 登录账号、仓库可见性，以及 EdgeOne GitHub App 是否获准访问该仓库 |
+| 构建失败 | 分支、根目录、Node.js 版本和完整构建命令；先看安装或构建日志中最早出现的错误 |
+| 页面能打开，`/api/health` 却 404 | 是否只上传了 `dist`；是否保留 `cloud-functions/` 和 `edgeone.json` |
+| 访客歌单为空 | 歌单是否公开、平台和 ID 是否正确、修改后是否重新部署 |
+| 能看到歌单，但只能试听或取流失败 | 先试听其他曲目；分别检查匿名限制、Cookie 有效性、上游网络和部署日志中的失败阶段 |
+| QQ 登录失败 | 检查 `QQ_SESSION_SECRET` 是否填在当前部署使用的环境，然后重新部署 |
+| 能看到模组，但不能安装 | 检查模组是否兼容网页版、是否满足签名和开关要求，以及 `/api/mod-market` 是否随站部署 |
+| 已推送但站点内容没变化 | 核对实际关联的仓库、生产分支和当前发布的那次部署，必要时用无痕窗口排除缓存 |
+
+相关官方文档：[Git 接入](https://edgeone.cloud.tencent.com/pages/document/162936669376004096) · [构建指南](https://edgeone.cloud.tencent.com/pages/document/162936788693114880) · [套餐与额度](https://edgeone.cloud.tencent.com/pages/document/162936949996421120)。
 
 ## AI 服务
 
