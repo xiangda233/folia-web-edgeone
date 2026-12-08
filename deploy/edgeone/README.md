@@ -4,7 +4,7 @@
 
 将本仓库的 `edgeone` 分支部署到自己的 EdgeOne Pages 项目。前端、网易云 / QQ / 酷狗音乐接口一起部署，**无需另行搭建音乐 API 服务器，也无需在播放器中手动填写音乐 API 地址**。
 
-[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone&env=QQ_SESSION_SECRET)
+[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone)
 
 > 本仓库公开，建议 Fork 到自己的 GitHub 账号后部署，方便修改歌单和同步更新。部署按钮按[官方参数说明](https://edgeone.cloud.tencent.com/pages/document/172551526060064768)配置，指向本仓库的 `edgeone` 分支。
 
@@ -14,7 +14,7 @@
 
 | 配置 | 何时需要 | 填在哪里 |
 | --- | --- | --- |
-| `QQ_SESSION_SECRET` | 部署时填写，保护 QQ 登录会话 | EdgeOne 服务器环境变量 |
+| `QQ_SESSION_SECRET` | 可选，仅使用 QQ 音乐登录时填写，保护 QQ 登录会话 | EdgeOne 服务器环境变量 |
 | `NETEASE_SERVER_COOKIE` | 希望访客使用站长网易云账号权限取流时配置 | EdgeOne 服务器环境变量 |
 | 独立音乐 API 地址 | 无需配置，已内置三平台接口 | 沿用仓库构建设置 |
 | AI API Key | 使用 AI 的人按需填写 | 网页「设置 → AI 服务」 |
@@ -35,9 +35,9 @@
 
 使用自己的 Fork 或复制仓库时，选择自己账号下的对应仓库。私有仓库未显示时，先核对登录账号、仓库访问权限与 App 授权范围。GitHub 接入步骤见[官方快速开始](https://edgeone.cloud.tencent.com/pages/document/162936669376004096)。
 
-### 2. 添加 QQ 会话密钥
+### 2. 按需添加 QQ 会话密钥（可选）
 
-在 EdgeOne 项目的环境变量区域新增 `QQ_SESSION_SECRET`。本机安装了 Node.js 时，执行以下命令，将输出的 64 位十六进制字符串作为变量值：
+**不使用 QQ 音乐登录时，直接跳过本步即可部署。** 需要 QQ 登录时，在 EdgeOne 项目的环境变量区域新增 `QQ_SESSION_SECRET`。本机安装了 Node.js 时，执行以下命令，将输出的 64 位十六进制字符串作为变量值：
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"

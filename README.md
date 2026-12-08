@@ -4,7 +4,7 @@
 
 基于 [Folia](https://github.com/chthollyphile/folia-major) 的社区 Web 适配版本，由 [xiangda233](https://github.com/xiangda233) 维护。保留上游播放器、歌词动效与主题体系，重点完善 EdgeOne 部署、访客体验和 AI 服务恢复。修改说明更新于 2026-12-08。
 
-[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone&env=QQ_SESSION_SECRET)
+[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone)
 
 **演示站点：[music.yuixd.top](https://music.yuixd.top)**
 
@@ -65,12 +65,14 @@ node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs 
 
 在 EdgeOne 项目里打开环境变量设置，按需填写。变量名和值分开填，并选中实际使用的环境（正式站选生产，预览单独配置）。
 
+**默认部署可不填写环境变量。** 仅在需要 QQ 音乐登录或网易云访客账号取流时，配置下面对应的可选变量。
+
 | 变量名 | 值的格式 | 是否必须 |
 | --- | --- | --- |
-| `QQ_SESSION_SECRET` | 自己生成的随机密钥；推荐 64 位十六进制字符串 | 使用 QQ 音乐登录时需要。不同站点分别生成，同一站点升级时不要随意更换 |
+| `QQ_SESSION_SECRET` | 自己生成的随机密钥；推荐 64 位十六进制字符串 | 可选。仅使用 QQ 音乐登录时需要；不同站点分别生成，同一站点升级时不要随意更换 |
 | `NETEASE_SERVER_COOKIE` | `MUSIC_U=你自己的Cookie值` | 可选。只想让访客看歌单、匿名播放，可以留空 |
 
-用本机 Node.js 生成 QQ 会话密钥：
+需要 QQ 音乐登录时，用本机 Node.js 生成 QQ 会话密钥；不使用 QQ 登录可跳过：
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
