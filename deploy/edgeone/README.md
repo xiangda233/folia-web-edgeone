@@ -2,11 +2,11 @@
 
 **演示站点：[music.yuixd.top](https://music.yuixd.top)**
 
-将本仓库的 `edgeone` 分支部署到自己的 EdgeOne Pages 项目。前端、网易云 / QQ / 酷狗音乐接口一起部署，**无需另行搭建音乐 API 服务器，也无需在播放器中手动填写音乐 API 地址**。
+将本仓库的默认分支 `main` 部署到自己的 EdgeOne Pages 项目。前端、网易云 / QQ / 酷狗音乐接口一起部署，**无需另行搭建音乐 API 服务器，也无需在播放器中手动填写音乐 API 地址**。
 
-[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone)
+[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fmain)
 
-> 本仓库公开，建议 Fork 到自己的 GitHub 账号后部署，方便修改歌单和同步更新。部署按钮按[官方参数说明](https://edgeone.cloud.tencent.com/pages/document/172551526060064768)配置，指向本仓库的 `edgeone` 分支。
+> 本仓库公开，建议 Fork 到自己的 GitHub 账号后部署，方便修改歌单和同步更新。部署按钮按[官方参数说明](https://edgeone.cloud.tencent.com/pages/document/172551526060064768)配置，指向本仓库的默认分支 `main`。
 
 ## 部署前准备
 
@@ -30,7 +30,7 @@
 
 1. 登录腾讯云，按提示绑定 GitHub。
 2. 允许 EdgeOne GitHub App 访问 `folia-web-edgeone`，只授权了部分仓库时，将新仓库加入允许列表。
-3. 选择 `xiangda233/folia-web-edgeone`，分支选择 **`edgeone`**，根目录使用仓库根目录。
+3. 选择 `xiangda233/folia-web-edgeone`，分支选择 **`main`**，根目录使用仓库根目录。
 4. 填写自己的项目名，选择免费套餐。
 
 使用自己的 Fork 或复制仓库时，选择自己账号下的对应仓库。私有仓库未显示时，先核对登录账号、仓库访问权限与 App 授权范围。GitHub 接入步骤见[官方快速开始](https://edgeone.cloud.tencent.com/pages/document/162936669376004096)。
@@ -152,11 +152,13 @@ Key 以明文保存在当前浏览器 localStorage，同源脚本可能读取，
 
 | 部署方式 | 更新方式 |
 | --- | --- |
-| 直接关联本仓库 `edgeone` | 分支收到推送后，由关联的 EdgeOne Git 集成触发构建，在控制台确认结果。 |
+| 直接关联本仓库 `main` | 分支收到推送后，由关联的 EdgeOne Git 集成触发构建，在控制台确认结果。 |
 | 关联自己的 Fork | 先同步上游到自己的部署分支，再由自己的 EdgeOne 项目构建。 |
 | 使用独立复制仓库 | 自己合并需要的更新，再推送到关联分支。 |
 
 本仓库的更新不会自动进入用户的 Fork 或独立副本。同步代码时检查自己的歌单配置是否有冲突，保留服务器环境变量，并确认关联的是预期生产分支。
+
+本仓库的默认分支已从 `edgeone` 更名为 `main`。已有 EdgeOne 项目请在构建部署设置中将生产分支改为 `main`，保存后重新部署。
 
 已有站点如果关联旧仓库，新建 GitHub 仓库不会自动迁移该站点。需要在 EdgeOne 项目设置中重新关联仓库，或用新仓库创建新项目。
 

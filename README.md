@@ -4,13 +4,13 @@
 
 基于 [Folia](https://github.com/chthollyphile/folia-major) 的社区 Web 适配版本，由 [xiangda233](https://github.com/xiangda233) 维护。保留上游播放器、歌词动效与主题体系，重点完善 EdgeOne 部署、访客体验和 AI 服务恢复。修改说明更新于 2026-12-08。
 
-[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone)
+[![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fmain)
 
 **演示站点：[music.yuixd.top](https://music.yuixd.top)**
 
 [完整部署教程](#完整部署教程) · [服务器环境变量](#3-配置服务器环境变量) · [访客歌单](#4-配置访客歌单和欢迎语) · [AI 服务](#ai-服务)
 
-> 这是面向使用者的公开仓库，可 Fork 后部署到自己的 EdgeOne 项目。部署按钮指向本仓库的 `edgeone` 分支；请使用自己的环境变量和账号配置。
+> 这是面向使用者的公开仓库，可 Fork 后部署到自己的 EdgeOne 项目。部署按钮指向本仓库的默认分支 `main`；请使用自己的环境变量和账号配置。
 
 ## 这个版本加了什么
 
@@ -41,7 +41,7 @@
 
 ### 2. 导入 Git 仓库并核对构建设置
 
-在 Pages 新建项目，选择「导入 Git 仓库」，选择 `xiangda233/folia-web-edgeone`（或自己的副本），**生产分支选 `edgeone`，不是 `main`**。在创建页面或「项目设置 → 构建部署配置」核对：
+在 Pages 新建项目，选择「导入 Git 仓库」，选择 `xiangda233/folia-web-edgeone`（或自己的副本），**生产分支选 `main`**。在创建页面或「项目设置 → 构建部署配置」核对：
 
 | 设置 | 填写值 |
 | --- | --- |
@@ -117,7 +117,7 @@ Cookie 仅用于配置中允许的网易云访客歌单取流，不会作为访�
 本地只检查前端时，装好 Node.js（版本见 `edgeone.json`），在 **macOS／Linux 终端或 Windows Git Bash** 执行：
 
 ```bash
-git clone --branch edgeone https://github.com/xiangda233/folia-web-edgeone.git
+git clone https://github.com/xiangda233/folia-web-edgeone.git
 cd folia-web-edgeone
 npm ci
 node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou VITE_KUGOU_AUDIO_RELAY=/api/kugou-media npm run build
@@ -127,6 +127,7 @@ npm exec -- vite preview --host 127.0.0.1
 用终端显示的地址打开页面。如果你用的是 Fork，把克隆地址换成自己的。**这组命令只在本地构建和预览前端，不会启动 EdgeOne 云函数和边缘函数。** 要验收 `/api/health`、登录和实际播放，建议使用 Pages 的 Git 预览部署（或独立测试项目），不要把本地静态预览的 `/api` 失败误判为线上故障。
 
 - **更新：** 向项目关联的仓库和生产分支推送之后，到 Pages 检查新部署。如果用自己的 Fork 或副本，先把上游改动合入自己的部署分支，再推送；发布前核对自己的歌单配置。
+- **分支迁移：** 本仓库默认分支已由 `edgeone` 更名为 `main`。已有 EdgeOne 项目请将生产分支改为 `main`，保存后重新部署。
 - **换仓库：** 把代码复制到新仓库，不会自动改变旧站点的关联。检查实际关联的仓库和分支；如需改用新仓库，按控制台支持的方式重新关联或新建项目，并在新项目单独配置环境变量。
 - **回滚：** 优先在部署记录中切回最近一次健康版本（如果控制台提供回滚），或使用 Git 撤销出问题的提交后重新部署。先确认构建版本，再刷新浏览器；不要一上来清除网站数据，以免丢失登录、模组和本地设置。
 

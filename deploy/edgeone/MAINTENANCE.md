@@ -2,6 +2,10 @@
 
 以下记录来自现有 EdgeOne 分支，供维护者排查接口与访客播放问题。面向部署者的完整步骤见 [部署教程](README.md)。
 
+## 2026-12-08：统一公开仓库默认分支
+
+公开仓库 `xiangda233/folia-web-edgeone` 的默认分支由 `edgeone` 更名为 `main`，清理其余预览分支；部署按钮、克隆命令和教程同步使用 `main`。此前开发记录中的 `edgeone` 为当时的分支名；私有来源仓库 `xiangda233/webmusic` 仍使用自己的 `edgeone` 分支。已有 EdgeOne 项目需要将生产分支调整为 `main` 并重新部署。
+
 ## 2026-12-08：同步 WebMusic 至 76bb6c6
 
 - 同步来源：`xiangda233/webmusic@76bb6c604ad3c2109da364e51ef3c117dd488fe4`，相对上次来源 `2d181f0` 共 13 次提交。
