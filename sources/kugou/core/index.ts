@@ -15,6 +15,7 @@ import { createDesktopKugouTransport, createWebKugouTransport, type KugouWebEnv 
 // （test/unit/helpers/builtinSources.ts 的测试 env）。只 import @folia/folium 的类型和 kit。
 
 export type { KugouWebEnv } from './kugouTransport';
+export { createWebAudioRelay } from './kugouWebMedia';
 export type { KugouBridgeResult, KugouOperation, KugouParams } from './kugouTransport';
 export { KUGOU_OPERATIONS } from './kugouTransport';
 // The picture hosts covers@1 knows: the web build fetches their covers through the lyric proxy (no CORS headers). Under

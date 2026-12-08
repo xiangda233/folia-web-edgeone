@@ -86,13 +86,13 @@ const createDeck = (error: { code: number } | null) => ({
     load: vi.fn(),
 });
 
-const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { current: boolean }) => {
+const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { current: boolean }, isLyricsLoading = false) => {
     playbackState.audioSrc = FAILED_SRC;
     reactHooks.startRender();
     usePlaybackAudioBridge({
         audioRef: { current: deck as unknown as HTMLAudioElement },
         localSongs: [],
-        isLyricsLoading: false,
+        isLyricsLoading,
         shouldAutoPlayRef,
         audioContextRef: { current: null },
         analyserRef: { current: null },
@@ -136,5 +136,13 @@ describe('autoplay intent while a failed source is being transcoded', () => {
 
         expect(deck.play).toHaveBeenCalledTimes(1);
         expect(shouldAutoPlayRef.current).toBe(false);
+    });
+
+    it('starts healthy audio while lyrics are still loading', () => {
+        const deck = createDeck(null);
+        const intent = { current: true };
+        renderBridge(deck, intent, true);
+        expect(deck.play).toHaveBeenCalledOnce();
+        expect(intent.current).toBe(false);
     });
 });

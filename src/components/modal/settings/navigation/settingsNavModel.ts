@@ -67,8 +67,8 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
         sections: [
             { id: 'playback', icon: PlayCircle, labelKey: 'options.settingsPagePlayback' },
             { id: 'lyrics', icon: TextAlignStart, labelKey: 'options.settingsPageLyrics' },
-            // Folium 2.0 (plan §5.3): every online source's state. The states live in the desktop main process.
-            { id: 'sources', icon: Cable, labelKey: 'options.settingsPageSources', electronOnly: true },
+            // Folium 2.0 (plan §5.3): every installed online source's state.
+            { id: 'sources', icon: Cable, labelKey: 'options.settingsPageSources' },
         ],
     },
     {

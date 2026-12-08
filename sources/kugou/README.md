@@ -20,6 +20,9 @@ Folia 内置的酷狗音乐音源模组（Folium 2.0）。原来是 `src/service
 - **网页版怎么用**：网页版不加载模组，`src/services/onlineMusic/web/kugou.ts` 用 `core/` 的 `createSource` 和网页的 transport 自己
   注册（`src/services/onlineMusic/web/foliumWebSource.ts`）：请求发到 `VITE_KUGOU_API_BASE`，会话在页面存储里（和迁移前同一组键），
   匿名搜索、旧播放信息接口和封面经歌词代理。
+  EdgeOne 构建另配置 `VITE_KUGOU_AUDIO_RELAY=/api/kugou-media`：`fs.youthandroid2.kugou.com` 的 HTTPS 证书与域名不匹配，
+  这一个 CDN 的带签名路径改经同源边缘函数，按原 HTTP 地址流式转发，保留完整文件与 Range；不放宽浏览器证书校验。
+  未配置中转的其他部署仍走原传输。边缘函数不转发浏览器凭据，也不接受其他主机或任意路径。
 - **VIP 地址**（只有桌面版）：`/song/url/new`（包的 `song_url_new`，酷狗的 `/v6/priv_url`）要 VIP 凭据 `vip_token`，扫码登录不给，由桥在主进程里用
   `login_token` 续期会话取得（同一账号、同一 token 才收；每次运行续一次，之后六小时一次，有没有拿到凭据都一样；酷狗拒绝续期时
   十分钟后再问，问不到或八秒没答时一分钟后再问）。已经存着凭据时边用边续期，不等；还没有凭据时播放等续期（最多八秒），没有凭据

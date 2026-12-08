@@ -57,10 +57,10 @@ export const readWebSourcePackage = (id, root = SOURCES_DIR) => {
  * 网页版带的平台：有 core 和网页版文件（`webDir`/<id>.ts）的音源目录里 `bundled`（缺省读 FOLIA_BUNDLED_SOURCES）选中的，
  * 按受信表的顺序（列表本来就按注册表排，这里只为结果稳定）。
  */
-export const webSourceIds = ({ root = SOURCES_DIR, webDir = WEB_DIR, bundled = process.env.FOLIA_BUNDLED_SOURCES } = {}) => {
+export const webSourceIds = ({ root = SOURCES_DIR, webDir = WEB_DIR, bundled = process.env.FOLIA_BUNDLED_SOURCES, bodianPreview = process.env.VITE_FOLIA_BODIAN_PREVIEW === 'true', qishuiPreview = process.env.VITE_FOLIA_QISHUI_PREVIEW === 'true' } = {}) => {
     // Chosen among every source (a desktop-only one is a valid choice), then those of them the web build has.
     const chosen = selectSourceIds(listSourceIds(root), bundled);
-    const withWeb = chosen.filter((id) => fs.existsSync(path.join(root, id, 'core')) && fs.existsSync(path.join(webDir, `${id}.ts`)));
+    const withWeb = chosen.filter((id) => (id !== 'bodian' || bodianPreview) && (id !== 'qishui' || qishuiPreview) && fs.existsSync(path.join(root, id, 'core')) && fs.existsSync(path.join(webDir, `${id}.ts`)));
     const rank = (id) => (BUILTIN_SOURCE_IDS.includes(id) ? BUILTIN_SOURCE_IDS.indexOf(id) : BUILTIN_SOURCE_IDS.length);
     return withWeb.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 };

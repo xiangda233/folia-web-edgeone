@@ -7,12 +7,13 @@ import {
     getSourceStorageUsage,
     subscribeSourceStates,
 } from '../../../../../mods/ipc';
-import { clearSourceData, switchSourceState } from '../../../../../mods/runtime/sourceSwitches';
+import { clearSourceData, stopPlaybackOfSources, switchSourceState } from '../../../../../mods/runtime/sourceSwitches';
 import type { ModSourceState, ModSourceStatesPayload, ModSourceUsageResult } from '../../../../../mods/types';
 import { useModsStore } from '../../../../../mods/useModsStore';
 import { omni } from '../../../../../services/onlineMusic/omni';
 import { subscribeSourceDeclarations } from '../../../../../services/onlineMusic/sourceDeclarations';
 import { canSourceMatchOnly, knowsWhetherSourceMatchesOnly } from '../../../../../services/onlineMusic/sourceStates';
+import { readWebSourceSettings, switchWebSourceSetting } from '../../../../../services/onlineMusic/web/sourceSettings';
 import { setStatusMessage } from '../../../../../stores/useStatusMessageStore';
 import { buildSourceNotices, buildSourceRows, SILENT_SOURCE_ERRORS, sourceErrorReason, type SourceNoticeAction } from './sourcesModel';
 
@@ -28,7 +29,7 @@ const EMPTY: ModSourceStatesPayload = { states: {}, sources: [] };
 const subscribeRegistry = (listener: () => void) => omni.subscribeProviders(listener);
 const readRegistryVersion = () => omni.getProviderRegistryVersion();
 
-export const useSourcesSettings = () => {
+export const useSourcesSettings = (isElectron: boolean) => {
     const { t, i18n } = useTranslation();
     const [payload, setPayload] = useState<ModSourceStatesPayload>(EMPTY);
     const [ready, setReady] = useState(false);
@@ -44,19 +45,20 @@ export const useSourcesSettings = () => {
 
     const refreshStates = useCallback(async () => {
         try {
-            const next = await getSourceStates();
+            const next = isElectron ? await getSourceStates() : readWebSourceSettings();
             setPayload({ states: next.states, sources: next.sources });
         } finally {
             // Drawn even when the read failed: the install groups wait for it (SourcesPage).
             setReady(true);
         }
-    }, []);
+    }, [isElectron]);
 
     useEffect(() => {
         void refreshStates();
+        if (!isElectron) return subscribeRegistry(() => void refreshStates());
         void useModsStore.getState().refresh();
         return subscribeSourceStates(next => setPayload({ states: next.states, sources: next.sources }));
-    }, [refreshStates]);
+    }, [isElectron, refreshStates]);
 
     // The two versions are read so the rows follow the registry (the order) and the declarations (what may be
     // used only for matching).
@@ -100,14 +102,15 @@ export const useSourcesSettings = () => {
     }, [t, i18n]);
 
     const switchTo = useCallback((sourceId: string, name: string, state: ModSourceState) => withPending(sourceId, async () => {
-        const answer = await switchSourceState(sourceId, state);
+        if (!isElectron && state !== 'enabled') await stopPlaybackOfSources([sourceId]);
+        const answer = isElectron ? await switchSourceState(sourceId, state) : switchWebSourceSetting(sourceId, state);
         if (answer.ok && answer.sources) {
             setPayload({ states: answer.states ?? {}, sources: answer.sources });
         } else if (!answer.ok) {
             reportError(name, answer.error, 'sourcesSettings.switchFailed');
         }
-        void useModsStore.getState().refresh();
-    }), [withPending, reportError]);
+        if (isElectron) void useModsStore.getState().refresh();
+    }), [isElectron, withPending, reportError]);
 
     const clearData = useCallback((sourceId: string, name: string, modId: string | null) => withPending(sourceId, async () => {
         const answer = await clearSourceData(sourceId);

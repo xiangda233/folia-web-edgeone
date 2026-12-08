@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PlayerState } from '@/types';
 import type { LocalSong, OnlineLyricsState, UnifiedSong } from '@/types';
 
 // test/unit/playback/currentSongPlaySong.test.ts
@@ -201,6 +202,13 @@ const deferred = <T,>() => {
     return { promise, resolve };
 };
 
+const attachDeck = (refs: ReturnType<typeof usePlaybackRuntimeRefs>) => {
+    const audio = Object.assign(new EventTarget(), { paused: true, readyState: 0, currentTime: 0, error: null,
+        getAttribute: (name: string) => name === 'src' ? usePlaybackStore.getState().audioSrc : null });
+    refs.audioRef.current = audio as unknown as HTMLAudioElement;
+    return audio;
+};
+
 describe('playSong and the current song (online)', () => {
     it('does not request an audio URL or show link loading for prepared external playback, and reuses its prefetched metadata', async () => {
         env.external = true;
@@ -255,7 +263,8 @@ describe('playSong and the current song (online)', () => {
         const gateB = deferred<void>();
         env.audioGate.set('1', gateA.promise);
         env.audioGate.set('2', gateB.promise);
-        const { queue } = mount();
+        const { refs, queue } = mount();
+        const audio = attachDeck(refs);
         const playA = queue.playSong(songA, [songA, songB], false, { manualQueueStep: true });
         // The older play waits on its audio, its loader not shown yet, when the newer one starts.
         await new Promise(resolve => setTimeout(resolve, STATUS_LOADING_DELAY_MS / 3));
@@ -264,6 +273,9 @@ describe('playSong and the current song (online)', () => {
         await vi.waitFor(() => expect(useStatusMessageStore.getState().message?.activity).toBe('loading'));
         gateB.resolve();
         await playB;
+        expect(useStatusMessageStore.getState().message).toMatchObject({ activity: 'loading' });
+        audio.paused = false; audio.readyState = 4;
+        audio.dispatchEvent(new Event('playing'));
         // The older play still waits on its audio: what shows is the newer play's result, not a loader stuck over it.
         expect(useStatusMessageStore.getState().message).toMatchObject({ activity: 'success' });
         gateA.resolve();
@@ -289,13 +301,26 @@ describe('playSong and the current song (online)', () => {
         env.retryAudio = true;
         const gate = deferred<void>();
         env.audioGate.set('1', gate.promise);
-        const { queue } = mount();
+        const { refs, queue } = mount();
+        const audio = attachDeck(refs);
         const play = queue.playSong(songA, [songA, songB], false, { manualQueueStep: true });
         await vi.waitFor(() => expect(useStatusMessageStore.getState().message?.text).toBe('status.songRetrying'));
         const id = useStatusMessageStore.getState().message?.activityId;
         expect(useStatusMessageStore.getState().message?.activity).toBe('loading');
         gate.resolve();
         await play;
+        const callbacks = env.lyricCallbacks.get('1') as unknown as { onDone: () => void; onAutoMatchStart: () => void };
+        // onPlay fires before actual playback and clears isLoadingToPlay; the media watcher still owns the loader.
+        usePlaybackStore.getState().setPlayerState(PlayerState.PLAYING);
+        vi.useFakeTimers();
+        try {
+            callbacks.onAutoMatchStart();
+            await vi.advanceTimersByTimeAsync(STATUS_LOADING_DELAY_MS + 1);
+        } finally { vi.useRealTimers(); }
+        callbacks.onDone();
+        expect(useStatusMessageStore.getState().message).toMatchObject({ activity: 'loading', activityId: id });
+        audio.paused = false; audio.readyState = 4;
+        audio.dispatchEvent(new Event('playing'));
         expect(useStatusMessageStore.getState().message).toMatchObject({ activity: 'success', activityId: id });
     });
 
@@ -319,6 +344,7 @@ describe('playSong and the current song (online)', () => {
         const { refs, queue } = mount();
         const play = queue.playSong(songA, [songA]);
         await vi.waitFor(() => expect(env.lyricCallbacks.has('1')).toBe(true));
+        usePlaybackStore.getState().setPlayerState(PlayerState.PLAYING);
         const callbacks = env.lyricCallbacks.get('1') as unknown as { onAutoMatchStart: () => void };
         callbacks.onAutoMatchStart();
         await vi.waitFor(() => expect(useStatusMessageStore.getState().message?.activity).toBe('loading'));

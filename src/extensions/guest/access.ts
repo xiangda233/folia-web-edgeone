@@ -7,7 +7,11 @@ import type { SongResult } from '../../types';
 
 type GuestAccounts = Partial<ReturnType<typeof useOnlineProviderAccountStore.getState>['accounts']>;
 
-const providers = ['netease', 'qq', 'kugou'];
+const providers = [
+    'netease', 'qq', 'kugou',
+    ...(import.meta.env.VITE_FOLIA_BODIAN_PREVIEW === 'true' ? ['bodian'] : []),
+    ...(import.meta.env.VITE_FOLIA_QISHUI_PREVIEW === 'true' ? ['qishui'] : []),
+];
 export const guestFeatureEnabled = import.meta.env.VITE_FOLIA_GUEST_MODE === 'true'
     && typeof window !== 'undefined' && !(window as Window & { electron?: unknown }).electron;
 const allowed = new Set<string>();

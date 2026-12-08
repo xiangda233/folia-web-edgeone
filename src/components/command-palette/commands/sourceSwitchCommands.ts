@@ -7,8 +7,8 @@ import { defineCommand } from '../commandFactories';
 // src/components/command-palette/commands/sourceSwitchCommands.ts
 // The commands that switch one source, as "Settings → Sources" does (Folium 2.0 plan §5.3: the switches go into the
 // command palette too). One command per state a source can move to now: enable, use only for matching (for a source
-// that may), disable. Built from the main process's source states by sourceSwitchCommandsInstaller.ts, which puts
-// them in again whenever the states, the registry or the mod list change; there are none on the web.
+// that may), disable. Built from desktop or browser source states by sourceSwitchCommandsInstaller.ts, which puts
+// them in again whenever the states, the registry or the mod list change.
 
 /** One source as the commands need it. */
 export interface SourceSwitchTarget {
@@ -70,7 +70,6 @@ export const buildSourceSwitchCommands = (targets: readonly SourceSwitchTarget[]
             // The name as it is when the commands are built; the title carries the name of the moment.
             keywords: [...text.keywords, target.sourceId, target.name()],
             icon: Power,
-            platform: ['electron'],
             textSource: 'runtime',
             execute: () => {
                 void run(target, state);

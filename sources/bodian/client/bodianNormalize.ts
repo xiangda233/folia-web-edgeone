@@ -48,7 +48,7 @@ export const normalizeBodianSong = (raw: unknown): FoliumSourceSong => {
     if (item.songName && item.name && text(item.name) !== name) data.originalName = text(item.name);
     return {
         id: text(item.id), title: name, artists: artistsOf(item),
-        album: { ...named(item.albumId, item.album), coverUrl: cover(item.albumPic) },
+        album: { ...named(item.albumId, item.album), coverUrl: cover(item.albumPic || item.albumPic120 || item.artistPic) },
         durationMs: Math.max(0, Number(item.duration) || 0) * 1000,
         data,
     };

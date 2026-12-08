@@ -18,6 +18,11 @@ export const isCacheableAudioResponse = (
     if (!response.ok) return false;
     const contentType = response.headers?.get('content-type') || blob.type || '';
     if (NON_AUDIO_CONTENT_TYPE.test(contentType)) return false;
+    const contentRange = response.headers?.get('content-range');
+    if (contentRange) {
+        const range = /^bytes 0-(\d+)\/(\d+)$/.exec(contentRange);
+        if (!range || Number(range[1]) + 1 !== Number(range[2]) || blob.size !== Number(range[2])) return false;
+    }
     return blob.size >= MIN_CACHEABLE_AUDIO_BYTES;
 };
 

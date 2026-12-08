@@ -360,6 +360,8 @@ export const STORAGE_KEYS = [
     'web:folia_playback_report:*',
     // Folium 2.0（2026-11-20）：每个音源上次在本窗口加载时声明的能否只用于匹配（音源 id → 布尔），停用的音源靠它在设置与命令面板里仍给三态。
     'web:folia.sources.matchOnly',
+    // 网页版音源开关：保留浏览器内的启用、匹配和停用选择。
+    'web:folia.web.sourceStates',
     'web:folia_perf_check_offered',
     'web:visualizer_picker_keep_open',
     // 网易云更早的版本存登录 cookie / 匿名 cookie 的旧名（之后放在 online_provider:netease: 下）：宿主的页面存储在建网易云的

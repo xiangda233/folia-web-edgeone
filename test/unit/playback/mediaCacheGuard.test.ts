@@ -53,6 +53,15 @@ describe('isCacheableAudioResponse', () => {
         expect(isCacheableAudioResponse(response(200, null), blob(MIN_CACHEABLE_AUDIO_BYTES, 'audio/mpeg'))).toBe(true);
         expect(isCacheableAudioResponse({ ok: true }, blob(MIN_CACHEABLE_AUDIO_BYTES))).toBe(true);
     });
+
+    it('rejects a partial byte range as a complete cached song', () => {
+        const ranged = (range: string) => ({ ok: true, headers: { get: (name: string) =>
+            name === 'content-range' ? range : name === 'content-type' ? 'audio/flac' : null } });
+        expect(isCacheableAudioResponse(ranged('bytes 0-1048575/8000000'), blob(1048576))).toBe(false);
+        expect(isCacheableAudioResponse(ranged('bytes 1048576-2097151/8000000'), blob(1048576))).toBe(false);
+        expect(isCacheableAudioResponse(ranged('bytes 0-1048575/1048576'), blob(1048576))).toBe(true);
+        expect(isCacheableAudioResponse(ranged('bytes 0-1048575/1048576'), blob(1048575))).toBe(false);
+    });
 });
 
 describe('cached audio distrust', () => {

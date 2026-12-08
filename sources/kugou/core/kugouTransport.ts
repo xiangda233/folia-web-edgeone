@@ -192,6 +192,8 @@ const parseJson = (text: string): unknown => JSON.parse(text) as unknown;
 /** How the source reaches KuGou; one of two, chosen once by createSource. */
 export interface KugouTransport {
     readonly runtime: 'electron' | 'web';
+    /** A configured web deployment can relay the specific CDN whose HTTPS certificate is invalid. */
+    audioRelayUrl?: (url: string) => string;
     request<T = unknown>(operation: KugouOperation, params?: KugouParams): Promise<T>;
     /** KuGou's anonymous Android search (no account): the answer's body. */
     anonymousSearch(keyword: string, page: number, pagesize: number): Promise<unknown>;
@@ -242,6 +244,7 @@ export interface KugouWebEnv {
     md5(text: string): string;
     /** The lyric proxy's address for `url` (lyricProxyWebUrl). */
     relayUrl(url: string): string;
+    audioRelayUrl?: (url: string) => string;
 }
 
 /**
@@ -518,6 +521,7 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
 
     return {
         runtime: 'web',
+        audioRelayUrl: web.audioRelayUrl,
         async request<T>(operation: KugouOperation, params: KugouParams = {}): Promise<T> {
             if (!base) throw env.error('unavailable', KUGOU_API_BASE_MISSING);
             let body = await execute(operation, params);

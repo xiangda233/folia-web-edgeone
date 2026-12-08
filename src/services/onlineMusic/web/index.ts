@@ -1,4 +1,5 @@
 import webSources from 'virtual:folia-web-sources';
+import { restoreWebSourceSettings } from './sourceSettings';
 import type { OnlineProviderId } from '../../../types/onlineMusic';
 
 // src/services/onlineMusic/web/index.ts
@@ -29,7 +30,11 @@ export interface WebSource {
 export const WEB_SOURCES: readonly WebSource[] = webSources;
 
 /** Registers the web build's platforms; hands back the ids it registered. */
-export const registerWebSources = (): OnlineProviderId[] => WEB_SOURCES.map((source) => {
-    source.register();
-    return source.id;
-});
+export const registerWebSources = (): OnlineProviderId[] => {
+    const registered = WEB_SOURCES.map((source) => {
+        source.register();
+        return source.id;
+    });
+    restoreWebSourceSettings();
+    return registered;
+};

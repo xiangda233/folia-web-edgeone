@@ -1330,7 +1330,6 @@ export default function App() {
     const { setupAudioAnalyzer, cacheSongAssets, cacheSongAssetsFor, adoptActiveDeckSource } = usePlaybackAudioBridge({
         audioRef,
         localSongs,
-        isLyricsLoading,
         shouldAutoPlayRef: shouldAutoPlay,
         audioContextRef,
         analyserRef,

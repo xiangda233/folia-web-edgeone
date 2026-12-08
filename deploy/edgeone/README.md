@@ -6,7 +6,7 @@
 
 [![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone&env=QQ_SESSION_SECRET)
 
-> 当前仓库为私有，需要仓库访问权限并授权 EdgeOne。私有阶段建议从控制台直接导入 Git 仓库。部署按钮按[官方参数说明](https://edgeone.cloud.tencent.com/pages/document/172551526060064768)配置，仓库公开后可作为普通用户的一键部署入口。
+> 本仓库公开，建议 Fork 到自己的 GitHub 账号后部署，方便修改歌单和同步更新。部署按钮按[官方参数说明](https://edgeone.cloud.tencent.com/pages/document/172551526060064768)配置，指向本仓库的 `edgeone` 分支。
 
 ## 部署前准备
 
@@ -55,9 +55,11 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | 安装命令 | `npm ci` |
 | 构建命令 | 使用 `edgeone.json` 中完整的 `buildCommand` |
 | 输出目录 | `./dist` |
-| 函数目录 | 保留仓库的 `cloud-functions/` |
+| 函数目录 | 保留仓库的 `cloud-functions/` 和 `edge-functions/` |
 
-完整构建命令会同步访客歌单配置、应用网易云依赖补丁，并设置同源接口 `/api/netease`、`/api/qq`、`/api/kugou`。
+完整构建命令会同步访客歌单配置、应用网易云依赖补丁，并设置同源接口 `/api/netease`、`/api/qq`、`/api/kugou` 和酷狗媒体中转 `/api/kugou-media`。
+
+波点与汽水的网页接入默认关闭。试用时按[双音源预览指南](../../docs/EDGEONE_DUAL_SOURCE_PREVIEW.md)设置构建开关、运行时开关和各自的服务器会话密钥；这些变量不属于默认部署的必填项。汽水登录后的播放仍待各自项目验收。
 
 如需手动填写构建命令，从 `edgeone.json` 原样复制完整 `buildCommand`；只填写 `npm run build` 会遗漏本版本的部署步骤。使用 Git 导入完整仓库，保留函数和声明的外部依赖；只上传 `dist` 静态文件会遗漏音乐后端。
 

@@ -15,12 +15,12 @@ import { useSettingsPage } from './settingsPageContext';
 import type { ModSourceUsageResult } from '../../../../mods/types';
 
 // src/components/modal/settings/pages/SourcesPage.tsx
-// The 音源 page (desktop app only, Folium 2.0 plan §5.3): every online source with its state — enabled, used only
+// The 音源 page (Folium 2.0 plan §5.3): every online source with its state — enabled, used only
 // for matching, or disabled — and, for a source mod, "clear data"; then what the loader says about takeovers and
 // overrides (plan §5.1), and the way to install a source mod. The platforms the host still registers itself (not
 // moved to source mods yet) say what switching them cannot do. Nothing here needs the mod system's master switch.
 
-const LIST: SettingsGroupDef = { id: 'sourceList', titleKey: 'sourcesSettings.groupList', electronOnly: true };
+const LIST: SettingsGroupDef = { id: 'sourceList', titleKey: 'sourcesSettings.groupList' };
 const NOTICES: SettingsGroupDef = { id: 'sourceNotices', titleKey: 'sourcesSettings.groupNotices', electronOnly: true };
 const INSTALL: SettingsGroupDef = { id: 'sourceInstall', titleKey: 'sourcesSettings.groupInstall', electronOnly: true };
 // Navidrome: the listener's own server, not a source mod (the maintainer, 2026-11-21: not moved to Folium yet). Said
@@ -30,7 +30,7 @@ const OTHER: SettingsGroupDef = { id: 'sourceOther', titleKey: 'sourcesSettings.
 const O = {
     // The rows of the list are the sources themselves: a search hit lands on the group.
     states: option(LIST, 'sourceStates', 'sourcesSettings.searchStates'),
-    clearData: option(LIST, 'sourceClearData', 'sourcesSettings.clearData'),
+    clearData: option(LIST, 'sourceClearData', 'sourcesSettings.clearData', { electronOnly: true }),
     installZip: option(INSTALL, 'sourceInstallZip', 'sourcesSettings.installZipLabel'),
     install: option(INSTALL, 'sourceInstallMod', 'sourcesSettings.installLabel'),
     navidrome: option(OTHER, 'sourceNavidrome', 'sourcesSettings.navidromeLabel'),
@@ -68,9 +68,9 @@ const usageText = (t: (key: string, options?: Record<string, unknown>) => string
 
 const SourcesPage: React.FC = () => {
     const { t, i18n } = useTranslation();
-    const { ready, rows, notices, usage, pending, switchTo, clearData, runNoticeAction, installZip } = useSourcesSettings();
     // The 「打开模组」 button opens the mods window straight away, over this page (closing it comes back here).
-    const { onOpenModsWindow } = useSettingsPage();
+    const { onOpenModsWindow, isElectron } = useSettingsPage();
+    const { ready, rows, notices, usage, pending, switchTo, clearData, runNoticeAction, installZip } = useSourcesSettings(isElectron);
 
     // A source mod by its manifest's name whether it is switched on or off (one name in every state, as the start
     // prompt and the command palette give it); a source the host registers by the name the switcher uses.
@@ -96,7 +96,7 @@ const SourcesPage: React.FC = () => {
 
     return (
         <>
-            <Group def={LIST} foot={t('sourcesSettings.listFoot')}>
+            <Group def={LIST} foot={isElectron ? t('sourcesSettings.listFoot') : undefined}>
                 {ready && rows.length === 0 && <Row label={t('sourcesSettings.empty')} />}
                 {rows.map((row) => {
                     const name = nameOf(row);
@@ -148,7 +148,7 @@ const SourcesPage: React.FC = () => {
                 })}
             </Group>
 
-            {notices.length > 0 && (
+            {isElectron && notices.length > 0 && (
                 <Group def={NOTICES}>
                     {notices.map((notice, index) => {
                         const action = notice.action;
@@ -170,7 +170,7 @@ const SourcesPage: React.FC = () => {
 
             {/* Drawn once the list is in: a landing on these groups (the login window's 「安装音源模组」) waits for them to
                 register, so they must not register above a list that is still empty and about to push them down. */}
-            {ready && (<>
+            {isElectron && ready && (<>
                 <Group def={INSTALL}>
                     <Row option={O.installZip} hint={t('sourcesSettings.installZipHint')}>
                         <Button icon={FileArchive} disabled={pending.has('install-zip')} onClick={() => void installZip()}>

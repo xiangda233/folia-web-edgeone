@@ -54,6 +54,11 @@ describe('Qishui failure cases', () => {
         expect(caseOf(await thrownBy(refusal('unavailable', 'Qishui HTTP 429')))).toMatchObject({ case: 'retry-later', facts: { httpStatus: 429 } });
         expect(caseOf(await thrownBy(refusal('unavailable', 'Qishui rejected the request', '4001')))).toMatchObject({ case: 'refused', facts: { code: '4001' } });
     });
+    it('does not ask a verified valid account to sign in again after a media rejection', async () => {
+        const error = await thrownBy(refusal('unavailable', 'Qishui playback access was rejected, but the account session is valid', '28001003'));
+        expect(caseOf(error)).toMatchObject({ case: 'refused', facts: { code: '28001003' } });
+        expect(caseOf(error).facts.signedOut).toBeUndefined();
+    });
     it('leaves what it does not know to the shared rules, and other providers alone', async () => {
         expect(qishuiProvider().describeFailure!('audio', await thrownBy(refusal('invalid-response', 'Qishui operation failed')))).toBeNull();
         expect(describeQishuiFailure('audio', new Error('Qishui requires the desktop app'))).toBeNull();

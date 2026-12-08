@@ -1,6 +1,6 @@
 import md5 from 'blueimp-md5';
 import source from 'virtual:folia-source/kugou';
-import { COVER_HOSTS, createSource } from '../../../../sources/kugou/core';
+import { COVER_HOSTS, createSource, createWebAudioRelay } from '../../../../sources/kugou/core';
 import { lyricProxyWebUrl } from '../../lyricProxy';
 import { registerFoliumWebSource } from './foliumWebSource';
 
@@ -19,6 +19,9 @@ const getWebApiBase = (): string => (
 /** Registers the source on the web; hands back its host ids. */
 export const registerWebSource = (): string[] => registerFoliumWebSource({
     package: source,
-    create: env => createSource({ ...env, web: { apiBase: getWebApiBase(), md5: text => md5(text), relayUrl: lyricProxyWebUrl } }),
+    create: env => createSource({ ...env, web: { apiBase: getWebApiBase(), md5: text => md5(text), relayUrl: lyricProxyWebUrl,
+        audioRelayUrl: createWebAudioRelay(import.meta.env, typeof process !== 'undefined' ? process.env : {},
+            typeof location === 'undefined' ? '' : location.origin, message => env.error('unavailable', message)),
+    } }),
     proxiedCoverHosts: COVER_HOSTS,
 });

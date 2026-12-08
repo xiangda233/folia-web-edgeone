@@ -280,6 +280,7 @@
     "busboy": "^1.6.0",
     "electron-store": "^11.0.2",
     "electron-updater": "^6.8.9",
+    "express": "5.2.1",
     "fflate": "^0.8.3",
     "file-type": "^21.3.4",
     "googlevideo": "4.1.1",

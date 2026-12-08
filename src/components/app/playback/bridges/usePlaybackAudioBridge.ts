@@ -30,7 +30,6 @@ type UsePlaybackAudioBridgeParams = {
 
     audioRef: RefObject<HTMLAudioElement | null>;
     localSongs: LocalSong[];
-    isLyricsLoading: boolean;
     shouldAutoPlayRef: MutableRefObject<boolean>;
     audioContextRef: MutableRefObject<AudioContext | null>;
     analyserRef: MutableRefObject<AnalyserNode | null>;
@@ -59,7 +58,6 @@ const BALANCE_POLL_MS = 500;
 export function usePlaybackAudioBridge({
     audioRef,
     localSongs,
-    isLyricsLoading,
     shouldAutoPlayRef,
     audioContextRef,
     analyserRef,
@@ -352,7 +350,7 @@ export function usePlaybackAudioBridge({
             // source runs this effect again, and that run is the one meant to start it.
             if (audioRef.current.error) return;
 
-            if (shouldAutoPlayRef.current && !isLyricsLoading) {
+            if (shouldAutoPlayRef.current) {
                 // The deck has its source and is buffering, but its blend is not due yet. Bail
                 // WITHOUT spending the intent - this effect runs again when the hold lifts, and
                 // that run is the one meant to start it.
@@ -413,7 +411,7 @@ export function usePlaybackAudioBridge({
                 }
             }
         }
-    }, [audioRef, audioSrc, getTargetPlaybackVolume, isAutoplayHeld, isLyricsLoading, setPlayerState, setStatusMsg, setupAudioAnalyzer, shouldAutoPlayRef, suppressAutoplayRef, syncOutputGain, t]);
+    }, [audioRef, audioSrc, getTargetPlaybackVolume, isAutoplayHeld, setPlayerState, setStatusMsg, setupAudioAnalyzer, shouldAutoPlayRef, suppressAutoplayRef, syncOutputGain, t]);
 
     // Tells this bridge that the active deck ALREADY holds `src` and is sounding it, so the next time
     // `audioSrc` settles on that value the reload effect above treats it as a no-op instead of calling

@@ -49,6 +49,7 @@ const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('the commands that switch one source', () => {
     beforeEach(() => {
+        vi.stubGlobal('electron', {});
         ipc.getSourceStates.mockReset();
         switches.switchSourceState.mockReset();
     });
@@ -56,6 +57,7 @@ describe('the commands that switch one source', () => {
     afterEach(async () => {
         const { setSourceSwitchCommands } = await import('@/components/command-palette/commandRegistry');
         setSourceSwitchCommands([]);
+        vi.unstubAllGlobals();
     });
 
     it('offers each state a source can move to now, and only-for-matching only where the source may', async () => {
@@ -72,7 +74,7 @@ describe('the commands that switch one source', () => {
         expect(commands.map(command => command.id)).toEqual(['source-enable-demo', 'source-matching-demo']);
         const enable = commands[0];
         expect(enable.group).toBe('settings');
-        expect(enable.platform).toEqual(['electron']);
+        expect(enable.platform).toBeUndefined();
         expect(enable.textSource).toBe('runtime');
         expect(enable.title).toContain('Demo');
         expect(enable.keywords).toEqual(expect.arrayContaining(['demo', 'Demo']));

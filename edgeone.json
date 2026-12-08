@@ -1,13 +1,16 @@
 {
     "nodeVersion": "24.11.0",
     "installCommand": "npm ci",
-    "buildCommand": "node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou npm run build",
+    "buildCommand": "node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou VITE_KUGOU_AUDIO_RELAY=/api/kugou-media npm run build",
     "outputDirectory": "./dist",
     "cloudFunctions": {
         "nodejs": {
             "externalNodeModules": [
                 "@neteasecloudmusicapienhanced/api",
-                "kugoumusicapi"
+                "kugoumusicapi",
+                "bodian-music-api",
+                "express",
+                "qishui-music-api"
             ]
         }
     }

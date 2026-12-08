@@ -1,12 +1,13 @@
 import i18n from '../../i18n/config';
 import { providerDisplayName } from '../../i18n/providerName';
 import { getSourceStates, subscribeSourceStates } from '../../mods/ipc';
-import { switchSourceState } from '../../mods/runtime/sourceSwitches';
+import { stopPlaybackOfSources, switchSourceState } from '../../mods/runtime/sourceSwitches';
 import type { ModSourceState, ModSourceStateRow } from '../../mods/types';
 import { useModsStore } from '../../mods/useModsStore';
 import { omni } from '../../services/onlineMusic/omni';
 import { subscribeSourceDeclarations } from '../../services/onlineMusic/sourceDeclarations';
 import { canSourceMatchOnly } from '../../services/onlineMusic/sourceStates';
+import { readWebSourceSettings, switchWebSourceSetting } from '../../services/onlineMusic/web/sourceSettings';
 import { setStatusMessage } from '../../stores/useStatusMessageStore';
 import { buildSourceRows, manifestSourceName, SILENT_SOURCE_ERRORS, sourceErrorReason, type SourceRowModel } from '../modal/settings/pages/sources/sourcesModel';
 import { setSourceSwitchCommands } from './commandRegistry';
@@ -14,9 +15,8 @@ import { buildSourceSwitchCommands, type SourceSwitchTarget } from './commands/s
 
 // src/components/command-palette/sourceSwitchCommandsInstaller.ts
 // Keeps the commands that switch one source (commands/sourceSwitchCommands) in the command list, following the main
-// process's source states the way "Settings → Sources" does: the same rows (sourcesModel buildSourceRows), the same
-// names, the same switch (sourceSwitches.switchSourceState). Installed once from bootstrap in the main window; on the
-// web there are no source states, so no commands.
+// process or browser source states the way "Settings → Sources" does: the same rows (sourcesModel buildSourceRows),
+// names and switch operations. Installed once from bootstrap in the main window.
 
 let installed = false;
 let sources: readonly ModSourceStateRow[] = [];
@@ -38,6 +38,7 @@ const nameOf = (row: SourceRowModel) => (): string => {
 // One switch per source at a time, as "Settings → Sources" keeps it (its withPending): a second command for a source
 // whose switch is still under way is ignored rather than raced against it.
 const switching = new Set<string>();
+const isElectron = () => typeof window !== 'undefined' && Boolean(window.electron);
 
 const failed = (target: SourceSwitchTarget, error: string | undefined) => {
     if (error && SILENT_SOURCE_ERRORS.has(error)) return;
@@ -50,7 +51,9 @@ export const runSourceSwitch = async (target: SourceSwitchTarget, state: ModSour
     if (switching.has(target.sourceId)) return;
     switching.add(target.sourceId);
     try {
-        const answer = await switchSourceState(target.sourceId, state);
+        const desktop = isElectron();
+        if (!desktop && state !== 'enabled') await stopPlaybackOfSources([target.sourceId]);
+        const answer = desktop ? await switchSourceState(target.sourceId, state) : switchWebSourceSetting(target.sourceId, state);
         if (answer.ok) {
             if (answer.sources) applySources(answer.sources);
             setStatusMessage({
@@ -102,6 +105,13 @@ const applySources = (next: readonly ModSourceStateRow[]) => {
 export const installSourceSwitchCommands = (): void => {
     if (installed) return;
     installed = true;
+    if (!isElectron()) {
+        const refresh = () => applySources(readWebSourceSettings().sources);
+        refresh();
+        omni.subscribeProviders(refresh);
+        subscribeSourceDeclarations(refresh);
+        return;
+    }
     void getSourceStates().then(answer => applySources(answer.sources));
     subscribeSourceStates(payload => applySources(Array.isArray(payload.sources) ? payload.sources : []));
     // Names and the order follow the registry; what may be used only for matching follows the declarations; the

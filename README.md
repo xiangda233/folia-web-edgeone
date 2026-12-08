@@ -2,7 +2,7 @@
 
 **部署自己的 Folia 音乐网站：EdgeOne 一键部署，内置音乐 API，访客歌单，恢复 AI 服务。**
 
-基于 [Folia](https://github.com/chthollyphile/folia-major) 的社区 Web 适配版本，由 [xiangda233](https://github.com/xiangda233) 维护。保留上游播放器、歌词动效与主题体系，重点完善 EdgeOne 部署、访客体验和 AI 服务恢复。修改说明更新于 2026-12-05。
+基于 [Folia](https://github.com/chthollyphile/folia-major) 的社区 Web 适配版本，由 [xiangda233](https://github.com/xiangda233) 维护。保留上游播放器、歌词动效与主题体系，重点完善 EdgeOne 部署、访客体验和 AI 服务恢复。修改说明更新于 2026-12-08。
 
 [![使用 EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2Fxiangda233%2Ffolia-web-edgeone%2Ftree%2Fedgeone&env=QQ_SESSION_SECRET)
 
@@ -10,7 +10,7 @@
 
 [完整部署教程](#完整部署教程) · [服务器环境变量](#3-配置服务器环境变量) · [访客歌单](#4-配置访客歌单和欢迎语) · [AI 服务](#ai-服务)
 
-> 当前仓库为私有准备版本。部署账号需要仓库访问权限，并授权 EdgeOne 访问本仓库，私有阶段建议通过控制台直接导入 Git 仓库。面向所有用户开放一键部署前，需要公开仓库或提供可公开访问的部署模板。
+> 这是面向使用者的公开仓库，可 Fork 后部署到自己的 EdgeOne 项目。部署按钮指向本仓库的 `edgeone` 分支；请使用自己的环境变量和账号配置。
 
 ## 这个版本加了什么
 
@@ -26,6 +26,8 @@
 | **访客工具与音质** | 恢复右下角原版工具和设置入口；可在原音质菜单自由选择，默认优先 Hi-Res，实际音质以平台返回为准。 |
 | **网页版模组市场** | 可在浏览器安装和启用兼容的已签名模组；模组总开关与社区模组均默认关闭。 |
 | **视频导出（试验）** | 电脑 Chrome 或 Edge 实时录制当前播放器标签页的画面与音频，可录整首或从当前进度开始，不支持透明视频。 |
+| **音源开关与播放修复** | 网页音源开关保存在当前浏览器；改进酷狗媒体兼容、播放缓冲提示和切歌时的过期请求处理。 |
+| **波点与汽水（试验）** | 已同步网页接入代码，默认关闭，按[预览指南](docs/EDGEONE_DUAL_SOURCE_PREVIEW.md)单独开启。汽水登录后的音频播放仍需在自己的 EdgeOne 项目验收。 |
 
 音乐搜索、登录、音质和播放范围取决于平台接口、版权、账号权益及部署网络。
 
@@ -34,8 +36,8 @@
 ### 1. 准备仓库与 EdgeOne Pages
 
 1. 准备 GitHub 账号和腾讯云账号，打开 [EdgeOne Pages 控制台](https://console.cloud.tencent.com/edgeone/pages)。
-2. 如果只是使用当前仓库，部署账号需要本仓库的访问权限；如果想改歌单或跟踪自己的更新，先 Fork 或复制到自己的 GitHub 账号，再导入自己的仓库。
-3. 仓库是私有时，请先授权 EdgeOne 的 GitHub App 访问对应仓库，推荐从控制台手动导入。顶部的「使用 EdgeOne Pages 部署」按钮是快捷入口，不会替你授权，也不会代填密钥。
+2. Fork 或复制本公开仓库到自己的 GitHub 账号，再导入自己的仓库，便于修改歌单和同步后续更新。
+3. 授权 EdgeOne 的 GitHub App 访问自己的部署仓库。顶部的「使用 EdgeOne Pages 部署」按钮是快捷入口，不会替你授权，也不会代填密钥。
 
 ### 2. 导入 Git 仓库并核对构建设置
 
@@ -49,15 +51,15 @@
 | 安装命令 | `npm ci` |
 | 构建命令 | 使用 [edgeone.json](edgeone.json) 的完整 `buildCommand`，见下方 |
 | 输出目录 | `./dist` |
-| 服务端函数 | 保留仓库根目录下的 `cloud-functions/`，以及 `edgeone.json` 的外部依赖配置 |
+| 服务端函数 | 保留仓库根目录下的 `cloud-functions/`、`edge-functions/`，以及 `edgeone.json` 的外部依赖配置 |
 
 如果控制台需要手动填写构建命令，整行复制：
 
 ```bash
-node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou npm run build
+node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou VITE_KUGOU_AUDIO_RELAY=/api/kugou-media npm run build
 ```
 
-这条命令会同步访客歌单配置、应用网易云依赖的日志脱敏补丁，并让前端使用本站的 `/api/netease`、`/api/qq`、`/api/kugou`。**不要只填 `npm run build`，也不要只把 `dist` 当成静态网站上传**，后者不会带上这个项目的音乐后端。项目不需要另外租服务器或填写独立的音乐 API 地址。
+这条命令会同步访客歌单配置、应用网易云依赖的日志脱敏补丁，并让前端使用本站的 `/api/netease`、`/api/qq`、`/api/kugou`，以及酷狗媒体中转 `/api/kugou-media`。**不要只填 `npm run build`，也不要只把 `dist` 当成静态网站上传**，后者不会带上这个项目的音乐后端。项目不需要另外租服务器或填写独立的音乐 API 地址。
 
 ### 3. 配置服务器环境变量
 
@@ -116,11 +118,11 @@ Cookie 仅用于配置中允许的网易云访客歌单取流，不会作为访�
 git clone --branch edgeone https://github.com/xiangda233/folia-web-edgeone.git
 cd folia-web-edgeone
 npm ci
-node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou npm run build
+node deploy/edgeone/syncGuestConfig.mjs && node deploy/edgeone/patchNetease.mjs && VITE_FOLIA_GUEST_MODE=true VITE_QQ_API_BASE=/api/qq VITE_NETEASE_API_BASE=/api/netease VITE_KUGOU_API_BASE=/api/kugou VITE_KUGOU_AUDIO_RELAY=/api/kugou-media npm run build
 npm exec -- vite preview --host 127.0.0.1
 ```
 
-用终端显示的地址打开页面。私有仓库需要自己的 GitHub 授权；如果你用的是 Fork，把克隆地址换成自己的。**这组命令只在本地构建和预览前端，不会启动 EdgeOne 云函数。** 要验收 `/api/health`、登录和实际播放，建议使用 Pages 的 Git 预览部署（或独立测试项目），不要把本地静态预览的 `/api` 失败误判为线上故障。
+用终端显示的地址打开页面。如果你用的是 Fork，把克隆地址换成自己的。**这组命令只在本地构建和预览前端，不会启动 EdgeOne 云函数和边缘函数。** 要验收 `/api/health`、登录和实际播放，建议使用 Pages 的 Git 预览部署（或独立测试项目），不要把本地静态预览的 `/api` 失败误判为线上故障。
 
 - **更新：** 向项目关联的仓库和生产分支推送之后，到 Pages 检查新部署。如果用自己的 Fork 或副本，先把上游改动合入自己的部署分支，再推送；发布前核对自己的歌单配置。
 - **换仓库：** 把代码复制到新仓库，不会自动改变旧站点的关联。检查实际关联的仓库和分支；如需改用新仓库，按控制台支持的方式重新关联或新建项目，并在新项目单独配置环境变量。

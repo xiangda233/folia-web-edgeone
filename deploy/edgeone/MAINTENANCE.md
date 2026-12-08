@@ -2,6 +2,17 @@
 
 以下记录来自现有 EdgeOne 分支，供维护者排查接口与访客播放问题。面向部署者的完整步骤见 [部署教程](README.md)。
 
+## 2026-12-08：同步 WebMusic 至 76bb6c6
+
+- 同步来源：`xiangda233/webmusic@76bb6c604ad3c2109da364e51ef3c117dd488fe4`，相对上次来源 `2d181f0` 共 13 次提交。
+- 同步波点、汽水的网页接入与相关测试，以及酷狗媒体中转、音源开关、播放缓冲提示和过期音频请求修复。波点与汽水继续默认关闭，启用及验收见 [预览指南](../../docs/EDGEONE_DUAL_SOURCE_PREVIEW.md)。
+- 保留公开版 README、部署教程、访客歌单配置和仓库链接；公开部署入口使用 `xiangda233/folia-web-edgeone` 的 `edgeone` 分支。修正文档中此前残留的私有仓库说明。
+- 同步采用上一来源提交至新来源提交的文件差异，保留公开仓库历史；本地环境文件、账号凭据、密钥和未跟踪文件不在同步范围内。
+- 同步时补齐网页音源状态的存储键登记、波点电台测试的 `reason` 字段，并收紧两个新网页适配器的 TypeScript 类型，修正未绑定方法的写法。
+- 独立审查收尾：补齐网页版「音源设置」及启用/停用的命令面板入口；波点与汽水一样使用 Express 框架出口，逐条发送扫码及账号 Cookie，增加实际 HTTP 登录、会话恢复和退出测试。多 Cookie 在 EdgeOne 普通函数出口的处理曾导致汽水会话问题，此次对波点一并采用框架出口；仍需各项目线上验收。
+- 验证：默认三音源及开启波点/汽水的前端构建均通过；本次相关 16 个测试文件、94 项测试通过，审查修复相关 8 个测试文件、116 项测试通过（两组有重叠，不累加）；Dedicatus 相对同步前提交无新增问题，ESLint 无新增 error。
+- 已有检查问题：全局类型检查的 7 处错误，以及 `currentSongArchitecture`、`onlinePlaybackStop`、`storageKeys` 三个测试文件合计 86 项失败，在同步前 `dc969a4` 的独立代码副本上复跑一致，未纳入本次同步修复。相关测试扩大运行时其余 827 项通过。前端构建不等同于 EdgeOne 线上登录与播放验收。
+
 ## 开发维护记录：QQ Serverless preview
 
 The build sets VITE_QQ_API_BASE=/api/qq. Configure QQ_SESSION_SECRET as a server-side environment variable in the preview environment, using at least 32 random bytes (e.g. node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"). Never prefix it with VITE_ or commit it. Keep it stable across deployments. QQ_SESSION_SECRET_PREVIOUS is optional for rotation.

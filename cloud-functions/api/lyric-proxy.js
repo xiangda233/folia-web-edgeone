@@ -13,6 +13,24 @@ export async function onRequest({ request }) {
     if (!raw) return fail(400, 'Missing url parameter');
     let target;
     try { target = new URL(raw); } catch { return fail(400, 'Invalid URL'); }
+    // The existing KuGou provider's fixed, public legacy play-info fallback (not an arbitrary mobile-site relay).
+    const kugouLegacy = target.origin === 'https://m.kugou.com' && target.pathname === '/app/i/getSongInfo.php'
+        && target.searchParams.get('cmd') === 'playInfo' && /^[a-f0-9]{32}$/i.test(target.searchParams.get('hash') ?? '')
+        && [...target.searchParams.keys()].length === 2;
+    if (kugouLegacy) {
+        if (request.method !== 'GET' || target.username || target.password || target.hash) return fail(403, 'Forbidden target');
+        try {
+            const response = await fetch(target, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000), headers: {
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36',
+            } });
+            const text = await response.text();
+            if (text.length > 262144) return fail(502, 'Unexpected upstream response');
+            const body = JSON.parse(text);
+            if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(502, 'Unexpected upstream response');
+            // This PHP endpoint labels its JSON as text/html; parse it and emit JSON rather than forwarding HTML.
+            return Response.json(body, { status: response.status, headers });
+        } catch { return fail(502, 'Proxy request failed'); }
+    }
     // KuGou public search and raster covers only. Never forward account headers or arbitrary URLs.
     const kugouSearch = target.hostname === 'complexsearch.kugou.com' && target.pathname === '/v2/search/song'
         && ['http:', 'https:'].includes(target.protocol) && !target.port

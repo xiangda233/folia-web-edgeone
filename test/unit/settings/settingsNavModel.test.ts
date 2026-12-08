@@ -38,7 +38,7 @@ describe('settingsNavModel', () => {
         expect(ids).not.toContain('desktop');
         expect(groups.find(group => group.id === 'advanced')?.items.map(item => item.id)).toContain('mods');
         expect(ids).toContain('ai');
-        expect(ids).not.toContain('sources');
+        expect(ids).toContain('sources');
         expect(ids).toHaveLength(ALL_SECTIONS.length - desktopOnlyCount);
         expect(groups.every(group => group.items.length > 0)).toBe(true);
     });

@@ -1,5 +1,6 @@
 import { canGuestPlay, isGuest, useEffectiveAudioQuality } from '../../../../extensions/guest/access';
 import { registerPersonalFmLanding, takePersonalFmLanding } from './personalFmLanding';
+import { watchPlaybackLoading } from './playbackLoadingNotice';
 import { usePersonalFmLookahead } from './usePersonalFmLookahead';
 import { usePersonalFmModeStore } from '@/stores/usePersonalFmModeStore';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -290,6 +291,8 @@ export function usePlaybackQueueController({
     // in App.tsx only because everything about playback used to be.
     /** Rising id per playSong call: a newer call supersedes an older one still awaiting `beforePlay`. */
     const playSongCallIdRef = useRef(0);
+    const playbackLoadingCleanupRef = useRef<(() => void) | null>(null);
+    useEffect(() => () => playbackLoadingCleanupRef.current?.(), []);
     /** FM state from before the oldest play that has not shown its song yet; a play that does not land puts it back. */
     // `queueWrites`: the whole-queue writes when it was kept. One that came since (a mod's replaceQueue ended FM)
     // makes it stale: no later play puts FM back to it.
@@ -611,6 +614,8 @@ export function usePlaybackQueueController({
         interruptStagePlaybackForMainTransition();
 
         console.log('[App] playSong initiated:', song.name, song.id, 'isFm:', isFmCall);
+        playbackLoadingCleanupRef.current?.();
+        playbackLoadingCleanupRef.current = null;
         // A new play takes the place of the previous song's dialog of another version.
         setPendingUnavailableReplacement(null);
         clearPendingUnavailableSkip();
@@ -660,6 +665,7 @@ export function usePlaybackQueueController({
         // Capture readiness before beginning the new attempt resets its preparation context.
         const isPreparedExternal = isExternal && isExternalRoute() && omni.isExternalPlaybackPrepared(song);
         let loadingMessage: StatusMessage | null = null;
+        let audioLoadingWatch: ReturnType<typeof watchPlaybackLoading> | null = null;
         if (options.manualQueueStep && !options.isAutomixAdvance) {
             loadingMessage = beginStatusLoading(t(isExternal && !isPreparedExternal ? 'status.preparingExternalPlayback' : 'status.loadingSong'), isLatestPlaybackRequest);
         }
@@ -1016,8 +1022,8 @@ export function usePlaybackQueueController({
         // The song before may have failed while this one loaded (its countdown, its toast that stays):
         // that is no longer about what plays, as at the start of this play.
         clearPendingUnavailableSkip();
-        completeStatusLoading(loadingMessage, t('status.loadingComplete'));
-        setStatusMsg(prev => prev?.persistent ? null : prev);
+        if (isExternal) completeStatusLoading(loadingMessage, t('status.loadingComplete'));
+        setStatusMsg(prev => prev?.persistent && !(prev.activity === 'loading' && prev.activityId === loadingMessage?.activityId) ? null : prev);
         fmModeBeforePendingPlayRef.current = null;
 
         // Written only now: a play that gave up above leaves the intent to play, the time to resume
@@ -1097,8 +1103,12 @@ export function usePlaybackQueueController({
             // every address that is not a blob).
             currentOnlineAudioUrlFetchedAtRef.current = audioResult.audioSrc.startsWith('http') ? audioResult.fetchedAt : null;
             setAudioSrc(audioResult.audioSrc);
+            audioLoadingWatch = watchPlaybackLoading(loadingMessage, audioRef.current, audioResult.audioSrc,
+                isLatestPlaybackRequest, t('status.loadingComplete'), t('status.playbackError'));
+            playbackLoadingCleanupRef.current = audioLoadingWatch;
         }
 
+        let lyricsLoadingMessage: StatusMessage | null = null;
         try {
             await loadOnlineSongLyrics(song, prefetched, userId, {
                 isCurrent: () => askedSongKeyRef.current === songKey,
@@ -1115,24 +1125,26 @@ export function usePlaybackQueueController({
                         return { ...prev, onlineLyricsState: state ?? undefined };
                     });
                 },
-                onAutoMatchError: () => failStatusLoading(loadingMessage, t('status.bestLyricsMatchFailed')),
+                onAutoMatchError: () => failStatusLoading(lyricsLoadingMessage, t('status.bestLyricsMatchFailed')),
                 onAutoMatchStart: () => {
                     // A preview clip plays as it comes and is told of as it starts (previewNotice.ts),
                     // which is when this search starts too: its notice would take the preview's place.
-                    if (!isExternal && !audioResult?.preview) loadingMessage = beginStatusLoading(t('status.matchingBestLyrics'), isLatestPlaybackRequest);
+                    if (!isExternal && !audioResult?.preview && !audioLoadingWatch?.pending()) {
+                        lyricsLoadingMessage = beginStatusLoading(t('status.matchingBestLyrics'), isLatestPlaybackRequest);
+                    }
                 },
                 onDone: () => {
                     setIsLyricsLoading(false);
-                    completeStatusLoading(loadingMessage, t('status.loadingComplete'));
+                    cancelStatusLoading(lyricsLoadingMessage);
                 },
             });
-            if (askedSongKeyRef.current !== songKey || startOfAskedSong() !== askedStart) cancelStatusLoading(loadingMessage);
+            if (askedSongKeyRef.current !== songKey || startOfAskedSong() !== askedStart) cancelStatusLoading(lyricsLoadingMessage);
             // The load has ended; a song still asked for that it left without lyrics may get some from a mod
             // (not an item of a kind with no lyrics, plan §4.4).
             if (askedSongKeyRef.current === songKey && itemTraits(song).lyrics !== 'none') supplyLyricsAfterEmptyLoad();
         } catch (error) {
             console.warn('[App] Lyric fetch failed', error);
-            failStatusLoading(loadingMessage, t('status.bestLyricsMatchFailed'));
+            failStatusLoading(lyricsLoadingMessage, t('status.bestLyricsMatchFailed'));
             setLyrics(null);
             setIsLyricsLoading(false);
             if (askedSongKeyRef.current === songKey) supplyLyricsAfterEmptyLoad();
