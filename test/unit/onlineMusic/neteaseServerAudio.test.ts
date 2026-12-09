@@ -40,7 +40,7 @@ describe('server-owned guest audio', () => {
         expect(api.song_url_v1).not.toHaveBeenCalled();
     });
 
-    it.each(['standard', 'exhigh', 'lossless', 'hires'])('uses the isolated server credential for %s', async level => {
+    it.each(['standard', 'exhigh', 'lossless', 'hires', 'jymaster'])('uses the isolated server credential for %s', async level => {
         const { api, requestServerAudio, handle } = fixture();
         const answer = await handle('song/url/v1', { id: '42', level }, 'MUSIC_U=private-owner');
         expect(requestServerAudio).toHaveBeenCalledExactlyOnceWith('song_url_v1', expect.objectContaining({
@@ -48,6 +48,22 @@ describe('server-owned guest audio', () => {
         }));
         expect(api.song_url_v1).not.toHaveBeenCalled();
         expect(JSON.stringify(answer)).not.toContain('private-owner');
+    });
+
+    it('tries master first for an allowed guest track, and retains the returned fallback tier', async () => {
+        const { requestServerAudio, handle } = fixture();
+        expect((await handle('song/url/v1', { id: '99', level: 'jymaster' }, 'MUSIC_U=private-owner'))?.status).toBe(403);
+        expect(requestServerAudio).not.toHaveBeenCalled();
+        requestServerAudio.mockResolvedValueOnce({ status: 200, body: { code: 200, data: [{ code: 404, url: null }] } });
+        requestServerAudio.mockResolvedValueOnce({ status: 200, body: {
+            code: 200, data: [{ code: 200, url: 'https://example.test/audio', level: 'hires' }],
+        } });
+        const answer = await handle('song/url/v1', { id: '42', level: 'jymaster' }, 'MUSIC_U=private-owner');
+        expect(requestServerAudio.mock.calls.map(([, options]) => options)).toEqual([
+            expect.objectContaining({ level: 'jymaster', unblock: false }),
+            expect.objectContaining({ level: 'hires', unblock: false }),
+        ]);
+        expect(answer?.body.data[0]?.level).toBe('hires');
     });
 
     it('keeps the same credential across quality fallback', async () => {

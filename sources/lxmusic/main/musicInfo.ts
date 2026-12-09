@@ -7,7 +7,7 @@ import type { LxPlatform, LxQuality } from './scripts.ts';
 
 // 宿主的音质档 → 洛雪的音质档。
 export const QUALITY_TO_LX: Record<FoliumSourceAudioQuality, LxQuality> = {
-    standard: '128k', high: '320k', ultra: '320k', lossless: 'flac', hires: 'flac24bit',
+    standard: '128k', high: '320k', ultra: '320k', lossless: 'flac', hires: 'flac24bit', jymaster: 'flac24bit',
 };
 export const LX_TO_QUALITY: Record<LxQuality, FoliumSourceAudioQuality> = {
     '128k': 'standard', '320k': 'high', flac: 'lossless', flac24bit: 'hires',

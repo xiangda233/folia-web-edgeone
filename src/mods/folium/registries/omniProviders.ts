@@ -113,10 +113,11 @@ const buildProvider = (modId: string, providerId: string, def: FoliumOmniProvide
                     return song && isProviderSong(song) ? toUnifiedSong(providerId, song) : null;
                 },
                 getAudioSource: async (song, quality: AudioQualityPreference) => {
-                    // For the type: a mod's provider lists no levels, so it is never asked at 'ultra',
-                    // which is no level of the mod contract (omni asks at 'high' in its place).
+                    // The legacy mod contract has neither source-specific tier; Omni normally
+                    // resolves them to the closest supported level before this adapter is called.
+                    const legacyQuality = quality === 'ultra' ? 'high' : quality === 'jymaster' ? 'hires' : quality;
                     const source = await timeFoliumMod(modId, `provider ${providerId} getAudioUrl`, () => (
-                        def.getAudioUrl!(toProviderSong(song), quality === 'ultra' ? 'high' : quality)
+                        def.getAudioUrl!(toProviderSong(song), legacyQuality)
                     ));
                     if (!source || typeof source.url !== 'string') return null;
                     return {

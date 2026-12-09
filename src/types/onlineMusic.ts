@@ -8,7 +8,7 @@ export type OnlineProviderId = 'netease' | (string & {});
 // Lowest first as `omni` orders them: standard, high, ultra, lossless, hires. 'ultra' is a level
 // only for a provider that lists it (YouTube Music, for a Premium member); everywhere else a stored
 // 'ultra' stands for 'high'.
-export type AudioQualityPreference = 'standard' | 'high' | 'ultra' | 'lossless' | 'hires';
+export type AudioQualityPreference = 'standard' | 'high' | 'ultra' | 'lossless' | 'hires' | 'jymaster';
 export type ProviderCatalogEntityKind = 'album' | 'artist' | 'playlist';
 
 export interface ProviderCatalogRef {

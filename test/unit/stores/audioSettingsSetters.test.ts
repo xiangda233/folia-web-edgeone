@@ -98,10 +98,11 @@ describe('handleSetLoopMode', () => {
 });
 
 describe('guest audio quality', () => {
-    it('defaults to the highest preset and persists the guest choice separately', () => {
+    it('preserves the Hi-Res default and persists the guest choice separately', () => {
         expect(resolveStoredGuestAudioQuality(null)).toBe('hires');
         expect(resolveStoredGuestAudioQuality('unknown')).toBe('hires');
         expect(useAudioSettingsStore.getState().guestAudioQuality).toBe('hires');
+        expect(resolveStoredGuestAudioQuality('jymaster')).toBe('jymaster');
         useAudioSettingsStore.getState().setGuestAudioQuality('lossless');
         expect(storage.get(GUEST_AUDIO_QUALITY_KEY)).toBe('lossless');
         expect(resolveStoredGuestAudioQuality(storage.get(GUEST_AUDIO_QUALITY_KEY) ?? null)).toBe('lossless');

@@ -29,7 +29,7 @@ import type { FoliumSourceRoute } from './parts';
 // playback.external@1 and playback.surface@1 (one internal `externalPlayback` between them, plan §4.2), the
 // source's `routeOf` and `itemKinds`, and reports@1, as the host's internal sub-objects.
 
-const QUALITY_LEVELS = new Set<unknown>(['standard', 'high', 'ultra', 'lossless', 'hires']);
+const QUALITY_LEVELS = new Set<unknown>(['standard', 'high', 'ultra', 'lossless', 'hires', 'jymaster']);
 
 export const buildSearch = (kit: SourceAdapterKit, search: FoliumSourceSearch): OnlineSearchProvider => {
     const searchAlbums = search.searchAlbums?.bind(search);

@@ -544,7 +544,7 @@ export interface FoliumSourceSongs {
 }
 
 /** Folium 2: the quality levels, lowest first. `ultra` only for a source that lists it. */
-export type FoliumSourceAudioQuality = 'standard' | 'high' | 'ultra' | 'lossless' | 'hires';
+export type FoliumSourceAudioQuality = 'standard' | 'high' | 'ultra' | 'lossless' | 'hires' | 'jymaster';
 
 /** Folium 2: a song's audio address (`playback.audio@1`). */
 export interface FoliumSourceAudio {

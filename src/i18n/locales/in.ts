@@ -2085,6 +2085,8 @@ export default {
     "qualityUltra": "Ultra Tinggi",
     "qualityLossless": "Lossless",
     "qualityHires": "Hi-Res",
+    "qualityJymaster": "Master Ultra Jernih",
+    "downloadMasterUnavailable": "NetEase tidak mengembalikan audio Master Ultra Jernih. Coba unduh dalam kualitas Hi-Res atau Lossless.",
     "downloadSong": "Unduh",
     "downloadingSong": "Mengunduh…",
     "downloadSuccess": "Unduhan dimulai dengan lirik dan sampul tertanam",

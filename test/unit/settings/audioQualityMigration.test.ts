@@ -9,7 +9,7 @@ describe('audio quality migration', () => {
         expect(resolveStoredAudioQuality('high')).toBe('high');
     });
 
-    it.each(['standard', 'lossless', 'hires'] as const)('preserves %s', quality => {
+    it.each(['standard', 'lossless', 'hires', 'jymaster'] as const)('preserves %s', quality => {
         expect(resolveStoredAudioQuality(quality)).toBe(quality);
     });
 });

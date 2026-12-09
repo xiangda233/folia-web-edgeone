@@ -4,7 +4,7 @@ import { createGuestPlaylistReader, NeteaseGuestError } from './neteaseGuestPlay
 // Public, read-only NetEase audio. No caller credentials or unlocking options reach the native API.
 export { NeteaseGuestError };
 
-const AUDIO_LEVELS = ['hires', 'lossless', 'exhigh', 'standard'];
+const AUDIO_LEVELS = ['jymaster', 'hires', 'lossless', 'exhigh', 'standard'];
 const isEmptyAudio404 = answer => Number(answer?.status) === 200 && Number(answer?.body?.code) === 200
     && Number(answer?.body?.data?.[0]?.code) === 404 && !answer?.body?.data?.[0]?.url;
 

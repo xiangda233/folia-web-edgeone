@@ -82,6 +82,11 @@ const QQ_QUALITY_FALLBACKS: Record<
         { apiQuality: '320', resolvedQuality: 'high' },
         { apiQuality: '128', resolvedQuality: 'standard' },
     ],
+    jymaster: [
+        { apiQuality: 'flac', resolvedQuality: 'lossless' },
+        { apiQuality: '320', resolvedQuality: 'high' },
+        { apiQuality: '128', resolvedQuality: 'standard' },
+    ],
 };
 
 // `/user/playlist` 的回答：这里只读这三项。

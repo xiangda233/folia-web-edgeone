@@ -12,6 +12,7 @@ export { AudioDownloadMetadataError };
 export type OnlineSongAudioDownloadResult =
     | { kind: 'downloaded' }
     | { kind: 'preview' }
+    | { kind: 'master-unavailable' }
     | { kind: 'unavailable' }
     | { kind: 'unsupported' };
 
@@ -50,11 +51,17 @@ export const downloadOnlineSongAudio = async (
     song: SongResult,
     quality: AudioQualityPreference,
 ): Promise<OnlineSongAudioDownloadResult> => {
-    if (getPlaybackSourceRef(song).kind !== 'online') return { kind: 'unsupported' };
+    const sourceRef = getPlaybackSourceRef(song);
+    if (sourceRef.kind !== 'online') return { kind: 'unsupported' };
 
     const source = await omni.getAudioSource(song, quality);
     if (!source?.url) return { kind: 'unavailable' };
     if (source.preview || omni.isPreviewAudioSource(source.url)) return { kind: 'preview' };
+
+    // A lower tier can still play, but must not be silently saved as a master download.
+    if (sourceRef.providerId === 'netease' && quality === 'jymaster' && source.quality !== 'jymaster') {
+        return { kind: 'master-unavailable' };
+    }
 
     const audioUrl = toPlayableAudioUrl(source.url);
     if (!audioUrl) return { kind: 'unavailable' };

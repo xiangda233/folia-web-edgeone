@@ -98,7 +98,7 @@ export const DEFAULT_MEDIA_CACHE_LIMIT_GB = 5;
 export type AudioQuality = AudioQualityPreference;
 
 export const GUEST_AUDIO_QUALITY_KEY = 'folia_guest_audio_quality';
-export const GUEST_AUDIO_QUALITIES = ['hires', 'lossless', 'high', 'standard'] as const;
+export const GUEST_AUDIO_QUALITIES = ['jymaster', 'hires', 'lossless', 'high', 'standard'] as const;
 export type GuestAudioQuality = typeof GUEST_AUDIO_QUALITIES[number];
 
 export const isGuestAudioQuality = (value: unknown): value is GuestAudioQuality =>
@@ -108,7 +108,7 @@ export const resolveStoredGuestAudioQuality = (saved: string | null): GuestAudio
     isGuestAudioQuality(saved) ? saved : 'hires';
 
 export const resolveStoredAudioQuality = (saved: string | null): AudioQuality => (
-    saved === 'standard' || saved === 'ultra' || saved === 'lossless' || saved === 'hires' ? saved : 'high'
+    saved === 'standard' || saved === 'ultra' || saved === 'lossless' || saved === 'hires' || saved === 'jymaster' ? saved : 'high'
 );
 
 /**

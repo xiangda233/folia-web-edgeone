@@ -2091,6 +2091,8 @@ export default {
     "qualityUltra": "Ultra High",
     "qualityLossless": "Lossless",
     "qualityHires": "Hi-Res",
+    "qualityJymaster": "Ultra-clear Master",
+    "downloadMasterUnavailable": "NetEase did not return Ultra-clear Master audio. Try downloading in Hi-Res or Lossless.",
     "downloadSong": "Download",
     "downloadingSong": "Downloading…",
     "downloadSuccess": "Download started with lyrics and cover art embedded",

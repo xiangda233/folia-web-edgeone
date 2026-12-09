@@ -50,6 +50,7 @@ const AUDIO_QUALITY_OPTIONS: Array<{
     { value: 'ultra', labelKey: 'account.qualityUltra' },
     { value: 'lossless', labelKey: 'account.qualityLossless' },
     { value: 'hires', labelKey: 'account.qualityHires' },
+    { value: 'jymaster', labelKey: 'account.qualityJymaster' },
 ];
 
 const selectLogoutPending = (snapshot: LibraryAccountSnapshot) => snapshot.logout.status === 'pending';
@@ -76,13 +77,16 @@ const AccountTab: React.FC<AccountTabProps> = ({
     // Only the levels the active provider tells apart are offered. The stored preference is one
     // value for every provider: where this one does not list it, the level it stands for here is lit.
     const fullAccess = useFullAccess();
+    const playingSource = currentSong ? getPlaybackSourceRef(currentSong) : null;
+    const qualityProviderId = playingSource?.kind === 'online' ? playingSource.providerId : activeProviderId;
     const qualityLevels: readonly AudioQualityPreference[] = fullAccess
-        ? omni.getAudioQualityLevels(activeProviderId)
-        : GUEST_AUDIO_QUALITIES;
+        ? omni.getAudioQualityLevels(qualityProviderId)
+        : GUEST_AUDIO_QUALITIES.filter(level => level !== 'jymaster' || qualityProviderId === 'netease');
     const qualityOptions = AUDIO_QUALITY_OPTIONS.filter(option => qualityLevels.includes(option.value));
-    const litQuality = fullAccess ? omni.resolveAudioQuality(activeProviderId, audioQuality) : audioQuality;
+    const litQuality = fullAccess ? omni.resolveAudioQuality(qualityProviderId, audioQuality)
+        : audioQuality === 'jymaster' && qualityProviderId !== 'netease' ? 'hires' : audioQuality;
     // A provider whose sound the preference does not choose now (its own player has its own setting) says where it is set.
-    const qualityNoticeKey = fullAccess ? omni.audioQualityNoticeKey(activeProviderId) : undefined;
+    const qualityNoticeKey = fullAccess ? omni.audioQualityNoticeKey(qualityProviderId) : undefined;
     const canDownloadCurrentSong = (() => {
         if (!currentSong) return false;
         const sourceRef = getPlaybackSourceRef(currentSong);
@@ -118,7 +122,8 @@ const AccountTab: React.FC<AccountTabProps> = ({
                 cancelStatusLoading(loading);
                 setStatusMessage({
                     type: 'info',
-                    text: t(result.kind === 'preview' ? 'account.downloadPreviewUnavailable' : 'account.downloadUnavailable'),
+                    text: t(result.kind === 'preview' ? 'account.downloadPreviewUnavailable'
+                        : result.kind === 'master-unavailable' ? 'account.downloadMasterUnavailable' : 'account.downloadUnavailable'),
                 });
             }
         } catch (error) {

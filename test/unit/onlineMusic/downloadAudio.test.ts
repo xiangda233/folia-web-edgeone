@@ -69,6 +69,29 @@ describe('downloadOnlineSongAudio', () => {
         expect(triggerBlobDownload).toHaveBeenCalledTimes(1);
     });
 
+    it('downloads the confirmed NetEase master with both metadata writes', async () => {
+        vi.mocked(omni.getAudioSource).mockResolvedValue(audioSource({ quality: 'jymaster' }));
+        vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(new Blob(['master audio']), {
+            headers: { 'content-type': 'audio/flac' },
+        })));
+        await expect(downloadOnlineSongAudio(song, 'jymaster')).resolves.toEqual({ kind: 'downloaded' });
+        expect(omni.getAudioSource).toHaveBeenCalledWith(song, 'jymaster');
+        expect(embedAudioMetadata).toHaveBeenCalledWith(expect.any(Blob), expect.objectContaining({
+            lyrics: expect.any(String), cover: expect.objectContaining({ data: expect.any(ArrayBuffer) }),
+        }));
+        expect(triggerBlobDownload).toHaveBeenCalledWith(expect.any(Blob), 'Night of Knights.flac');
+    });
+
+    it('does not label a lower tier as a NetEase master download', async () => {
+        vi.mocked(omni.getAudioSource).mockResolvedValue(audioSource({ quality: 'hires' }));
+        const fetchMock = vi.fn<typeof fetch>();
+        vi.stubGlobal('fetch', fetchMock);
+        await expect(downloadOnlineSongAudio(song, 'jymaster')).resolves.toEqual({ kind: 'master-unavailable' });
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(embedAudioMetadata).not.toHaveBeenCalled();
+        expect(triggerBlobDownload).not.toHaveBeenCalled();
+    });
+
     it('does not fetch a preview clip as if it were the full song', async () => {
         vi.mocked(omni.getAudioSource).mockResolvedValue(audioSource({ preview: true }));
         const fetchMock = vi.fn<typeof fetch>();

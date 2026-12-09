@@ -114,6 +114,18 @@ describe('neteaseProvider', () => {
         expect(neteaseApi.getSongUrl).toHaveBeenCalledWith(42, 'exhigh');
     });
 
+    it.each([
+        ['jymaster', 'jymaster'],
+        ['hires', 'hires'],
+        [undefined, 'high'],
+    ] as const)('requests master without claiming a fallback is master (%s)', async (level, expected) => {
+        vi.mocked(neteaseApi.getSongUrl).mockResolvedValue({
+            code: 200, data: [{ url: 'https://music.test/song.flac', br: 400000, level }],
+        });
+        await expect(neteaseProvider.playback!.getAudioSource(song, 'jymaster')).resolves.toMatchObject({ quality: expected });
+        expect(neteaseApi.getSongUrl).toHaveBeenCalledWith(42, 'jymaster');
+    });
+
     it('maps NetEase track gain from the URL response and keeps negative dB values', async () => {
         vi.mocked(neteaseApi.getSongUrl).mockResolvedValue({
             data: [{ url: 'https://music.test/song.flac', gain: -7.25 }],

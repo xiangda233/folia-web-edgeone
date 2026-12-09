@@ -567,7 +567,7 @@ const normalizeKugouSearchSongs = (rawItems: unknown[]): FoliumSourceSong[] => {
 };
 
 const qualityValue = (quality: FoliumSourceAudioQuality): string => ({
-    standard: '128', high: '320', ultra: '320', lossless: 'flac', hires: 'high',
+    standard: '128', high: '320', ultra: '320', lossless: 'flac', hires: 'high', jymaster: 'high',
 })[quality];
 
 const QUALITY_FALLBACKS: Record<FoliumSourceAudioQuality, FoliumSourceAudioQuality[]> = {
@@ -577,11 +577,12 @@ const QUALITY_FALLBACKS: Record<FoliumSourceAudioQuality, FoliumSourceAudioQuali
     ultra: ['high', 'standard'],
     lossless: ['lossless', 'high', 'standard'],
     hires: ['hires', 'lossless', 'high', 'standard'],
+    jymaster: ['hires', 'lossless', 'high', 'standard'],
 };
 
 const qualityFallbacks = (quality: FoliumSourceAudioQuality): FoliumSourceAudioQuality[] => QUALITY_FALLBACKS[quality];
 
-const KUGOU_QUALITY_RANK: Record<FoliumSourceAudioQuality, number> = { standard: 0, high: 1, ultra: 1, lossless: 2, hires: 3 };
+const KUGOU_QUALITY_RANK: Record<FoliumSourceAudioQuality, number> = { standard: 0, high: 1, ultra: 1, lossless: 2, hires: 3, jymaster: 3 };
 // The privileged endpoint asks every quality at once ('128', '320', 'flac', 'high', …): a URL array is positional.
 const KUGOU_INDEXED_QUALITIES: FoliumSourceAudioQuality[] = ['standard', 'high', 'lossless', 'hires'];
 // A full track is never this small; a 30–60 s preview usually is.

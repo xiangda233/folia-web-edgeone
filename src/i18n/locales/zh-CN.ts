@@ -2091,6 +2091,8 @@ export default {
     "qualityUltra": "超高",
     "qualityLossless": "无损",
     "qualityHires": "Hi-Res",
+    "qualityJymaster": "超清母带",
+    "downloadMasterUnavailable": "网易云未返回超清母带。可以选择 Hi-Res 或无损后重试。",
     "downloadSong": "下载",
     "downloadingSong": "下载中…",
     "downloadSuccess": "已开始下载歌曲，歌词和封面已内嵌",

@@ -47,14 +47,15 @@ export const toNeteaseId = (id: string | number): number => {
 // How many ids one `/song/detail` request of `songs@1.getSongs` carries.
 export const NETEASE_SONG_DETAIL_BATCH = 50;
 
-const NETEASE_AUDIO_QUALITY_LEVELS = ['standard', 'high', 'lossless', 'hires'] as const;
+const NETEASE_AUDIO_QUALITY_LEVELS = ['standard', 'high', 'lossless', 'hires', 'jymaster'] as const;
 
-const guestReturnedAudioQuality = (raw: { level?: unknown; br?: unknown }): FoliumSourceAudioQuality => {
+const reportedAudioQuality = (raw: { level?: unknown }): FoliumSourceAudioQuality | undefined => {
+    if (raw.level === 'jymaster') return 'jymaster';
     if (raw.level === 'hires') return 'hires';
     if (raw.level === 'lossless') return 'lossless';
     if (raw.level === 'exhigh' || raw.level === 'higher') return 'high';
     if (raw.level === 'standard') return 'standard';
-    return Number(raw.br) >= 320000 ? 'high' : 'standard';
+    return undefined;
 };
 
 const mapQuality = (quality: FoliumSourceAudioQuality): string => {
@@ -67,7 +68,8 @@ const mapQuality = (quality: FoliumSourceAudioQuality): string => {
  * The `level`/`bitrate` pair the listening report carries, which is NetEase's own client vocabulary
  * and therefore stays inside this adapter. Defaults match the documented ones for `/scrobble/v1`.
  */
-const mapScrobbleQuality = (quality?: FoliumSourceAudioQuality): { level: string; bitrate: number } => {
+const mapScrobbleQuality = (quality?: FoliumSourceAudioQuality): { level: string; bitrate?: number } => {
+    if (quality === 'jymaster') return { level: 'jymaster' };
     if (quality === 'standard') return { level: 'standard', bitrate: 128 };
     if (quality === 'lossless') return { level: 'lossless', bitrate: 999 };
     if (quality === 'hires') return { level: 'hires', bitrate: 1999 };
@@ -590,7 +592,11 @@ export const createNeteaseSource = (): FoliumSourceDef => {
                     const trackGain = toFiniteNumber(raw?.gain);
                     return {
                         url: String(rawUrl).replace(/^http:/, 'https:'),
-                        quality: guest ? guestReturnedAudioQuality(raw) : quality,
+                        // A requested master is not confirmed unless NetEase explicitly
+                        // reports it. Do not cache a downgraded or unknown result as master.
+                        quality: reportedAudioQuality(raw) ?? (guest || quality === 'jymaster'
+                            ? (Number(raw.br) >= 320000 ? 'high' : 'standard')
+                            : quality),
                         ...(clipStartSeconds === undefined ? {} : { clipStartMs: Math.max(0, clipStartSeconds) * 1000 }),
                         ...(preview ? { preview } : {}),
                         ...(trackGain === undefined ? {} : { replayGain: { trackGain } }),
