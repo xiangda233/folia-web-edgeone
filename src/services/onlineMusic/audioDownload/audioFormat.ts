@@ -9,6 +9,13 @@ const MIME_EXTENSIONS: Record<string, string> = {
 };
 const EXTENSIONS = new Set(['aac', 'flac', 'mp3', 'm4a', 'ogg', 'opus', 'wav', 'webm', 'aiff', 'wma']);
 
+/** Keep the saved Blob's type consistent with the detected container, including mislabeled CDNs. */
+export const getAudioDownloadMimeType = (extension: string): string => ({
+    aac: 'audio/aac', flac: 'audio/flac', mp3: 'audio/mpeg', m4a: 'audio/mp4',
+    ogg: 'audio/ogg', opus: 'audio/opus', wav: 'audio/wav', webm: 'audio/webm',
+    aiff: 'audio/aiff', wma: 'audio/x-ms-wma',
+} as Record<string, string>)[extension] || 'application/octet-stream';
+
 export const resolveAudioDownloadExtension = (contentType: string | null, rawUrl: string): string => {
     const mime = contentType?.split(';', 1)[0]?.trim().toLowerCase();
     if (mime && MIME_EXTENSIONS[mime]) return MIME_EXTENSIONS[mime];

@@ -26,8 +26,10 @@ const readDownloadLyrics = async (song: SongResult): Promise<string> => {
         lyrics = result.lyrics;
         providerPureMusic = result.isPureMusic;
     }
-    if (providerPureMusic || judgeLyricsForExport(lyrics, text => resolveOnlineLyricsPureMusic(state, text)) !== 'export' || !lyrics) {
-        throw new AudioDownloadMetadataError('lyrics');
+    // A song that simply has no lyrics is not a download failure: instrumental tracks, empty results
+    // and placeholder-only files embed nothing and still save. A failed request throws above.
+    if (providerPureMusic || !lyrics || judgeLyricsForExport(lyrics, text => resolveOnlineLyricsPureMusic(state, text)) !== 'export') {
+        return '';
     }
     const entry = await applyUserAdjustments({
         songKey: getPlaybackSongKey(song),
@@ -42,18 +44,21 @@ const readDownloadLyrics = async (song: SongResult): Promise<string> => {
 /** JPEG/PNG work across tag formats; other real image formats are converted for player compatibility. */
 const readDownloadCover = async (song: SongResult): Promise<AudioDownloadMetadata['cover']> => {
     const url = getOriginalCoverUrl(getSongCoverUrl(song));
-    if (!url) throw new AudioDownloadMetadataError('cover');
+    // No artwork address means the file is saved without a picture tag, not that the download failed.
+    if (!url) return null;
     const blob = await fetchCoverBlob(url);
     const data = await blob.arrayBuffer();
     const detected = await fileTypeFromBuffer(new Uint8Array(data));
-    if (!detected?.mime.startsWith('image/')) throw new AudioDownloadMetadataError('cover');
+    if (!detected?.mime.startsWith('image/')) return null;
     if (detected.mime === 'image/jpeg' || detected.mime === 'image/png') return { data, mimeType: detected.mime };
-    const bitmap = await createImageBitmap(blob);
+    // Unrasterisable or unconvertible art counts as missing art; a failed fetch still throws above.
+    const bitmap = await createImageBitmap(blob).catch(() => null);
+    if (!bitmap) return null;
     try {
         const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
         const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
         const context = canvas.getContext('2d');
-        if (!context) throw new AudioDownloadMetadataError('cover');
+        if (!context) return null;
         context.fillStyle = '#fff';
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);

@@ -7,7 +7,7 @@ export const writeAudioMetadata = async (
     metadata: AudioDownloadMetadata,
     options: LoadTagLibOptions,
 ): Promise<ArrayBuffer> => {
-    if (!metadata.lyrics.trim() || !metadata.cover.data.byteLength) throw new Error('Lyrics and cover are required');
+    // Lyrics and cover art are optional: an instrumental with no artwork still downloads.
     const taglib = await TagLib.initialize(options);
     const file = await taglib.open(audio);
     let output: ArrayBuffer;
@@ -16,11 +16,15 @@ export const writeAudioMetadata = async (
         if (metadata.title) file.setProperty('TITLE', metadata.title);
         if (metadata.artist) file.setProperty('ARTIST', metadata.artist);
         if (metadata.album) file.setProperty('ALBUM', metadata.album);
-        file.setProperty('LYRICS', metadata.lyrics);
-        file.setPictures([
-            ...file.getPictures().filter(picture => picture.type !== 'FrontCover'),
-            { type: 'FrontCover', mimeType: metadata.cover.mimeType, data: new Uint8Array(metadata.cover.data) },
-        ]);
+        if (metadata.lyrics.trim()) file.setProperty('LYRICS', metadata.lyrics);
+        // Writing an empty picture list would strip artwork the source file may already carry.
+        if (metadata.cover) {
+            const cover = metadata.cover;
+            file.setPictures([
+                ...file.getPictures().filter(picture => picture.type !== 'FrontCover'),
+                { type: 'FrontCover', mimeType: cover.mimeType, data: new Uint8Array(cover.data) },
+            ]);
+        }
         if (!file.save()) throw new Error('Saving audio metadata failed');
         output = new Uint8Array(file.getFileBuffer()).buffer;
         // A newly synthesized ID3v1 tail changes Xing's byte count and makes FFmpeg drop the
@@ -33,12 +37,20 @@ export const writeAudioMetadata = async (
     }
     const saved = await taglib.open(output);
     try {
-        const cover = saved.getPictures().find(picture => picture.type === 'FrontCover');
-        const expected = new Uint8Array(metadata.cover.data);
-        if (!saved.isValid() || !saved.getProperty('LYRICS')?.includes(metadata.lyrics)
-            || cover?.mimeType !== metadata.cover.mimeType || cover.data.length !== expected.length
-            || !cover.data.every((byte, index) => byte === expected[index])) {
-            throw new Error('Saved audio is missing embedded lyrics or cover');
+        // Each optional field is only verified when it was asked for.
+        const wantLyrics = metadata.lyrics.trim().length > 0;
+        const lyricsWritten = !wantLyrics || (saved.getProperty('LYRICS') ?? '').includes(metadata.lyrics);
+        const coverArt = metadata.cover;
+        let coverWritten = true;
+        if (coverArt) {
+            const picture = saved.getPictures().find(item => item.type === 'FrontCover');
+            const expected = new Uint8Array(coverArt.data);
+            coverWritten = Boolean(picture) && picture!.mimeType === coverArt.mimeType
+                && picture!.data.length === expected.length
+                && picture!.data.every((byte, index) => byte === expected[index]);
+        }
+        if (!saved.isValid() || !lyricsWritten || !coverWritten) {
+            throw new Error('Saved audio is missing the requested lyrics or cover');
         }
         return output;
     } finally {

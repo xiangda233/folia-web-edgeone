@@ -8,7 +8,6 @@ import { loadAudioDownloadMetadata } from '@/services/onlineMusic/audioDownload/
 import { embedAudioMetadata } from '@/services/onlineMusic/audioDownload/embedAudioMetadata';
 import { AudioDownloadMetadataError } from '@/services/onlineMusic/audioDownload/metadataTypes';
 import { readFileSync } from 'node:fs';
-import { getBrowserDownloadWorker, saveBrowserDownload } from '@/services/onlineMusic/audioDownload/browserDownload';
 
 vi.mock('@/services/onlineMusic/omni', () => ({
     omni: {
@@ -19,7 +18,6 @@ vi.mock('@/services/onlineMusic/omni', () => ({
 vi.mock('@/utils/downloadBlob', () => ({ triggerBlobDownload: vi.fn() }));
 vi.mock('@/services/onlineMusic/audioDownload/downloadMetadata', () => ({ loadAudioDownloadMetadata: vi.fn() }));
 vi.mock('@/services/onlineMusic/audioDownload/embedAudioMetadata', () => ({ embedAudioMetadata: vi.fn() }));
-vi.mock('@/services/onlineMusic/audioDownload/browserDownload', () => ({ getBrowserDownloadWorker: vi.fn(), saveBrowserDownload: vi.fn() }));
 
 const song = {
     id: '42',
@@ -36,7 +34,6 @@ const audioSource = (patch: Partial<OmniAudioSource> = {}): OmniAudioSource => (
 
 beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getBrowserDownloadWorker).mockResolvedValue(null);
     vi.mocked(omni.isPreviewAudioSource).mockReturnValue(false);
     vi.mocked(loadAudioDownloadMetadata).mockResolvedValue({
         lyrics: '[00:00.00]Hello',
@@ -58,17 +55,15 @@ describe('downloadOnlineSongAudio', () => {
         expect(triggerBlobDownload).toHaveBeenCalledWith(expect.any(Blob), 'Night of Knights.flac');
     });
 
-    it.each(['mp3', 'flac'])('streams real %s through the same download entry without using Blob embedding', async extension => {
+    it.each(['mp3', 'flac'])('saves real %s with the byte-derived extension and MIME type', async extension => {
         vi.mocked(omni.getAudioSource).mockResolvedValue(audioSource());
         const bytes = readFileSync(new URL(`../../fixtures/audioDownload/tone.${extension}`, import.meta.url));
         vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(bytes, { headers: { 'content-type': 'audio/mpeg' } })));
-        const worker = {} as ServiceWorker;
-        vi.mocked(getBrowserDownloadWorker).mockResolvedValue(worker);
-        vi.mocked(saveBrowserDownload).mockImplementation(async (_worker, stream) => { await new Response(stream).arrayBuffer(); });
         await expect(downloadOnlineSongAudio(song, 'hires')).resolves.toEqual({ kind: 'downloaded' });
-        expect(saveBrowserDownload).toHaveBeenCalledWith(worker, expect.any(ReadableStream), `Night of Knights.${extension}`, extension === 'mp3' ? 'audio/mpeg' : 'audio/flac');
-        expect(embedAudioMetadata).not.toHaveBeenCalled();
-        expect(triggerBlobDownload).not.toHaveBeenCalled();
+        const [blob, fileName] = vi.mocked(triggerBlobDownload).mock.calls[0];
+        expect(fileName).toBe(`Night of Knights.${extension}`);
+        expect(blob.type).toBe(extension === 'mp3' ? 'audio/mpeg' : 'audio/flac');
+        expect(embedAudioMetadata).toHaveBeenCalledTimes(1);
     });
 
     it('asks Omni for the selected quality and downloads the returned audio bytes', async () => {

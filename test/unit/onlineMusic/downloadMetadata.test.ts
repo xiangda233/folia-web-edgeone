@@ -41,8 +41,8 @@ describe('loadAudioDownloadMetadata', () => {
     it('reuses cached lyrics and identifies artwork from real bytes', async () => {
         const result = await loadAudioDownloadMetadata(song);
         expect(result.lyrics).toContain('[00:00.00]Cached lyrics');
-        expect(result.cover.mimeType).toBe('image/png');
-        expect(new Uint8Array(result.cover.data)).toEqual(new Uint8Array(png));
+        expect(result.cover?.mimeType).toBe('image/png');
+        expect(new Uint8Array(result.cover!.data)).toEqual(new Uint8Array(png));
         expect(omni.getLyrics).not.toHaveBeenCalled();
     });
 
@@ -64,25 +64,55 @@ describe('loadAudioDownloadMetadata', () => {
         expect(omni.getLyrics).toHaveBeenCalledWith(song);
     });
 
-    it('keeps an explicit instrumental selection instead of downloading mismatched provider lyrics', async () => {
+    it('saves an explicit instrumental selection with no lyrics instead of the provider text', async () => {
         vi.mocked(loadOnlineLyricsState).mockResolvedValue({ lyricsSource: 'online', hasOnlineOverride: true, onlineOverrideLyrics: null });
-        await expect(loadAudioDownloadMetadata(song)).rejects.toMatchObject({ reason: 'lyrics' });
+        const result = await loadAudioDownloadMetadata(song);
+        expect(result.lyrics).toBe('');
+        expect(result.cover?.mimeType).toBe('image/png');
         expect(omni.getLyrics).not.toHaveBeenCalled();
     });
 
-    it('stops for missing lyrics', async () => {
+    it('returns empty lyrics when the provider has none, so the song still downloads', async () => {
         vi.mocked(readCachedPlaybackLyrics).mockResolvedValue(null);
         vi.mocked(omni.getLyrics).mockResolvedValue({ lyrics: null, isPureMusic: false });
+        const result = await loadAudioDownloadMetadata(song);
+        expect(result.lyrics).toBe('');
+        expect(result.cover).not.toBeNull();
+    });
+
+    it('accepts a track the provider flags as pure music', async () => {
+        vi.mocked(readCachedPlaybackLyrics).mockResolvedValue(null);
+        vi.mocked(omni.getLyrics).mockResolvedValue({ lyrics: lyrics('whatever'), isPureMusic: true });
+        expect((await loadAudioDownloadMetadata(song)).lyrics).toBe('');
+    });
+
+    it('accepts lyrics that hold no real line', async () => {
+        vi.mocked(readCachedPlaybackLyrics).mockResolvedValue({ lines: [{ startTime: 0, endTime: 2, fullText: '   ', words: [] }], isWordByWord: false });
+        expect((await loadAudioDownloadMetadata(song)).lyrics).toBe('');
+    });
+
+    it('returns no cover when the song carries no artwork', async () => {
+        vi.mocked(getSongCoverUrl).mockReturnValue(undefined);
+        const result = await loadAudioDownloadMetadata(song);
+        expect(result.cover).toBeNull();
+        expect(result.lyrics).toContain('Cached lyrics');
+    });
+
+    it('treats an HTTP error document as missing artwork instead of failing', async () => {
+        vi.mocked(fetchCoverBlob).mockResolvedValue(new Blob(['<html>Error</html>'], { type: 'image/png' }));
+        const result = await loadAudioDownloadMetadata(song);
+        expect(result.cover).toBeNull();
+        expect(result.lyrics).toContain('Cached lyrics');
+    });
+
+    it('still reports a lyrics request that fails', async () => {
+        vi.mocked(readCachedPlaybackLyrics).mockResolvedValue(null);
+        vi.mocked(omni.getLyrics).mockRejectedValue(new Error('network down'));
         await expect(loadAudioDownloadMetadata(song)).rejects.toMatchObject({ reason: 'lyrics' });
     });
 
-    it('stops for a missing cover', async () => {
-        vi.mocked(getSongCoverUrl).mockReturnValue(undefined);
-        await expect(loadAudioDownloadMetadata(song)).rejects.toMatchObject({ reason: 'cover' });
-    });
-
-    it('rejects a successful HTTP error document masquerading as a cover', async () => {
-        vi.mocked(fetchCoverBlob).mockResolvedValue(new Blob(['<html>Error</html>'], { type: 'image/png' }));
+    it('still reports a cover request that fails', async () => {
+        vi.mocked(fetchCoverBlob).mockRejectedValue(new Error('network down'));
         await expect(loadAudioDownloadMetadata(song)).rejects.toMatchObject({ reason: 'cover' });
     });
 });

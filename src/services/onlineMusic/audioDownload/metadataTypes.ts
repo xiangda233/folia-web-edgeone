@@ -12,6 +12,8 @@ export interface AudioDownloadMetadata {
     title?: string;
     artist?: string;
     album?: string;
+    /** Empty means this song has nothing to embed: instrumental, or a result with no real line. */
     lyrics: string;
-    cover: { data: ArrayBuffer; mimeType: string };
+    /** Null means no usable cover art; the file then keeps no picture tag at all. */
+    cover: { data: ArrayBuffer; mimeType: string } | null;
 }

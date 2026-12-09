@@ -6,9 +6,8 @@ import { sanitizeDownloadFileName } from '../../utils/downloadFileName';
 import { triggerBlobDownload } from '../../utils/downloadBlob';
 import { omni } from './omni';
 import { AudioDownloadMetadataError } from './audioDownload/metadataTypes';
-import { detectAudioDownloadExtension } from './audioDownload/audioFormat';
+import { detectAudioDownloadExtension, getAudioDownloadMimeType } from './audioDownload/audioFormat';
 import { peekAudioStream } from './audioDownload/peekAudioStream';
-import { getBrowserDownloadWorker, saveBrowserDownload } from './audioDownload/browserDownload';
 
 export { AudioDownloadMetadataError };
 export { resolveAudioDownloadExtension } from './audioDownload/audioFormat';
@@ -60,18 +59,11 @@ export const downloadOnlineSongAudio = async (
     try {
         const { loadAudioDownloadMetadata } = await import('./audioDownload/downloadMetadata');
         const metadata = await loadAudioDownloadMetadata(song);
-        const worker = ['mp3', 'flac'].includes(extension) ? await getBrowserDownloadWorker() : null;
-        if (worker) {
-            const { streamAudioMetadata } = await import('./audioDownload/streamAudioMetadata');
-            const tagged = await streamAudioMetadata(stream, metadata);
-            // The streaming parser independently verifies the container before handing it off.
-            await saveBrowserDownload(worker, tagged.stream, fileName.replace(/\.[^.]+$/, `.${tagged.extension}`), tagged.mimeType);
-        } else {
-            const { embedAudioMetadata } = await import('./audioDownload/embedAudioMetadata');
-            const blob = await new Response(stream, { headers: { 'Content-Type': response.headers.get('content-type') || 'application/octet-stream' } }).blob();
-            const tagged = await embedAudioMetadata(blob, metadata);
-            triggerBlobDownload(tagged, fileName);
-        }
+        const mimeType = getAudioDownloadMimeType(extension);
+        const blob = await new Response(stream, { headers: { 'Content-Type': mimeType } }).blob();
+        const { embedAudioMetadata } = await import('./audioDownload/embedAudioMetadata');
+        const tagged = await embedAudioMetadata(blob, metadata);
+        triggerBlobDownload(new Blob([tagged], { type: mimeType }), fileName);
         return { kind: 'downloaded' };
     } catch (error) {
         // An unconsumed response must not keep downloading after metadata or worker setup fails.

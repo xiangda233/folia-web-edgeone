@@ -20,7 +20,9 @@ export const embedAudioMetadata = async (blob: Blob, metadata: AudioDownloadMeta
             worker.onerror = event => finish(() => reject(new Error(event.message || 'Audio metadata worker failed')));
             worker.onmessageerror = () => finish(() => reject(new Error('Invalid audio metadata worker response')));
             try {
-                worker.postMessage({ audio, metadata }, [audio, metadata.cover.data]);
+                // A song without artwork has no cover buffer to hand over, so only transfer what exists.
+                const transfer = metadata.cover ? [audio, metadata.cover.data] : [audio];
+                worker.postMessage({ audio, metadata }, transfer);
             } catch (error) {
                 finish(() => reject(error instanceof Error ? error : new Error('Audio metadata worker could not start')));
             }

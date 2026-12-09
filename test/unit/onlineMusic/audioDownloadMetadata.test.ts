@@ -53,15 +53,48 @@ describe('embedded audio download metadata', () => {
         }
     });
 
-    it.each(['opus', 'wav', 'webm'])('stops when %s cannot persist a cover instead of handing out incomplete audio', async extension => {
-        await expect(writeAudioMetadata(fixture(extension), metadata, options)).rejects.toThrow('missing embedded');
+    it.each(['opus', 'wav', 'webm'])('still stops when %s cannot persist a cover that was asked for', async extension => {
+        await expect(writeAudioMetadata(fixture(extension), metadata, options)).rejects.toThrow('missing the requested');
     });
 
-    it('rejects missing lyrics or cover instead of producing an incomplete download', async () => {
-        await expect(writeAudioMetadata(fixture('mp3'), { ...metadata, lyrics: '' }, options)).rejects.toThrow('required');
-        await expect(writeAudioMetadata(fixture('mp3'), {
-            ...metadata, cover: { data: new ArrayBuffer(0), mimeType: 'image/png' },
-        }, options)).rejects.toThrow('required');
+    it.each(['mp3', 'flac'])('writes title and artist for %s when the song has neither lyrics nor artwork', async extension => {
+        const input = fixture(extension);
+        const output = await writeAudioMetadata(input, { ...metadata, lyrics: '', cover: null }, options);
+        const parsed = await parseBuffer(new Uint8Array(output), { path: `song.${extension}` });
+        expect(parsed.common.title).toBe(metadata.title);
+        expect(parsed.common.artist).toBe(metadata.artist);
+        expect(parsed.common.lyrics ?? []).toEqual([]);
+        expect(parsed.common.picture).toBeUndefined();
+
+        const taglib = await TagLib.initialize(options);
+        const before = await taglib.open(input);
+        const after = await taglib.open(output);
+        try {
+            const original = await before.mediaChecksum();
+            const updated = await after.mediaChecksum();
+            if (original.source === 'audio-payload') expect(updated).toEqual(original);
+            expect(after.getPictures().filter(picture => picture.type === 'FrontCover')).toHaveLength(0);
+            expect(after.audioProperties()).toMatchObject({
+                sampleRate: before.audioProperties()?.sampleRate,
+                channels: before.audioProperties()?.channels,
+                codec: before.audioProperties()?.codec,
+                durationMs: before.audioProperties()?.durationMs,
+            });
+        } finally {
+            before.dispose();
+            after.dispose();
+        }
+    });
+
+    it('embeds lyrics without a picture when only the cover is missing', async () => {
+        const output = await writeAudioMetadata(fixture('flac'), { ...metadata, cover: null }, options);
+        const parsed = await parseBuffer(new Uint8Array(output), { path: 'song.flac' });
+        expect(JSON.stringify(parsed.common.lyrics)).toContain('你好世界');
+        expect(parsed.common.picture).toBeUndefined();
+    });
+
+    it.each(['opus', 'wav', 'webm'])('saves %s that carries no artwork instead of refusing the download', async extension => {
+        await expect(writeAudioMetadata(fixture(extension), { ...metadata, lyrics: '', cover: null }, options)).resolves.toBeInstanceOf(ArrayBuffer);
     });
 
     it('rejects invalid audio', async () => {
