@@ -2085,6 +2085,12 @@ export default {
     "qualityUltra": "Ultra Tinggi",
     "qualityLossless": "Lossless",
     "qualityHires": "Hi-Res",
+    "downloadSong": "Unduh",
+    "downloadingSong": "Mengunduh…",
+    "downloadSuccess": "Unduhan lagu telah dimulai",
+    "downloadFailed": "Lagu gagal diunduh. Periksa sumber atau jaringan.",
+    "downloadUnavailable": "Tidak ada audio yang dapat diunduh untuk lagu ini.",
+    "downloadPreviewUnavailable": "Sumber ini hanya menyediakan cuplikan pratinjau; lagu lengkap tidak tersedia.",
     "vipOnly": "Hanya VIP"
   },
   "playlist": {

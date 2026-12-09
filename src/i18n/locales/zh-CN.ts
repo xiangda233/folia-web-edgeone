@@ -2091,6 +2091,12 @@ export default {
     "qualityUltra": "超高",
     "qualityLossless": "无损",
     "qualityHires": "Hi-Res",
+    "downloadSong": "下载",
+    "downloadingSong": "下载中…",
+    "downloadSuccess": "已开始下载歌曲",
+    "downloadFailed": "歌曲下载失败，请检查音源或网络",
+    "downloadUnavailable": "当前歌曲没有可下载的音频",
+    "downloadPreviewUnavailable": "当前音源只提供试听片段，无法下载完整歌曲",
     "vipOnly": "VIP 专属"
   },
   "playlist": {

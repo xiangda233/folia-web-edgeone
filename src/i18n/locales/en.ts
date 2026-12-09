@@ -2091,6 +2091,12 @@ export default {
     "qualityUltra": "Ultra High",
     "qualityLossless": "Lossless",
     "qualityHires": "Hi-Res",
+    "downloadSong": "Download",
+    "downloadingSong": "Downloading…",
+    "downloadSuccess": "The song download has started",
+    "downloadFailed": "Could not download the song. Check the source or network.",
+    "downloadUnavailable": "No downloadable audio is available for this song.",
+    "downloadPreviewUnavailable": "This source only provides a preview clip; the full song is unavailable.",
     "vipOnly": "VIP Only"
   },
   "playlist": {

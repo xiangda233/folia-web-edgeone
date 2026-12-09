@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogOut, RefreshCw, Crown, User as UserIcon } from 'lucide-react';
+import { LogOut, RefreshCw, Crown, User as UserIcon, Download, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useFullAccess } from '../../extensions/guest/access';
 import { GUEST_AUDIO_QUALITIES } from '../../stores/useAudioSettingsStore';
@@ -18,6 +18,10 @@ import { PanelButton } from './shell/PanelButton';
 import { PanelIconButton } from './shell/PanelIconButton';
 import { PanelRow } from './shell/PanelRow';
 import { shortAccountId } from '../../utils/accountIdDisplay';
+import type { SongResult } from '../../types';
+import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
+import { downloadOnlineSongAudio } from '../../services/onlineMusic/downloadAudio';
+import { beginStatusLoading, cancelStatusLoading, completeStatusLoading, failStatusLoading, setStatusMessage } from '../../stores/useStatusMessageStore';
 import { PlaybackSignalPathButton } from '../hifi/PlaybackSignalPathButton';
 
 // src/components/panelTab/AccountTab.tsx
@@ -29,6 +33,7 @@ import { PlaybackSignalPathButton } from '../hifi/PlaybackSignalPathButton';
 interface AccountTabProps {
     /** 在线账户 controller：当前平台、它的账号与登出都经它（与登录窗口同一条路）。 */
     accountController: LibraryAccountController;
+    currentSong?: SongResult | null;
     audioQuality: AudioQualityPreference;
     onAudioQualityChange: (quality: AudioQualityPreference) => void;
     onSyncData: () => void;
@@ -51,6 +56,7 @@ const selectLogoutPending = (snapshot: LibraryAccountSnapshot) => snapshot.logou
 
 const AccountTab: React.FC<AccountTabProps> = ({
     accountController,
+    currentSong,
     audioQuality,
     onAudioQualityChange,
     onSyncData,
@@ -59,6 +65,7 @@ const AccountTab: React.FC<AccountTabProps> = ({
 }) => {
     const { t } = useTranslation();
     const reduced = useKitReducedMotion();
+    const [isDownloading, setIsDownloading] = React.useState(false);
     // 当前平台取 controller 快照里回落过的那个，账号是它自己的（不拿别的平台的账号顶上）。
     const { providers, activeProviderId } = useLibraryAccountProviders(accountController);
     const activeSummary = providers.find(provider => provider.providerId === activeProviderId);
@@ -76,6 +83,19 @@ const AccountTab: React.FC<AccountTabProps> = ({
     const litQuality = fullAccess ? omni.resolveAudioQuality(activeProviderId, audioQuality) : audioQuality;
     // A provider whose sound the preference does not choose now (its own player has its own setting) says where it is set.
     const qualityNoticeKey = fullAccess ? omni.audioQualityNoticeKey(activeProviderId) : undefined;
+    const canDownloadCurrentSong = (() => {
+        if (!currentSong) return false;
+        const sourceRef = getPlaybackSourceRef(currentSong);
+        if (sourceRef.kind !== 'online') return false;
+        try {
+            const capabilities = omni.getProviderCapabilities(sourceRef.providerId);
+            return capabilities.playback
+                && omni.isSourceSwitchedOn(sourceRef.providerId)
+                && !omni.audioQualityNoticeKey(sourceRef.providerId);
+        } catch {
+            return false;
+        }
+    })();
 
     const handleLogout = () => accountController.logout(activeProviderId);
     // The sign-in of the platform in use ran out: the account has left, and the row says so.
@@ -84,6 +104,29 @@ const AccountTab: React.FC<AccountTabProps> = ({
     const signInOnHome = () => {
         openLoginWindow(ranOut ? activeProviderId : null);
         onNavigateHome();
+    };
+
+    const handleDownloadCurrentSong = async () => {
+        if (!currentSong || !canDownloadCurrentSong || isDownloading) return;
+        setIsDownloading(true);
+        const loading = beginStatusLoading(t('account.downloadingSong'));
+        try {
+            const result = await downloadOnlineSongAudio(currentSong, audioQuality);
+            if (result.kind === 'downloaded') {
+                completeStatusLoading(loading, t('account.downloadSuccess'));
+            } else {
+                cancelStatusLoading(loading);
+                setStatusMessage({
+                    type: 'info',
+                    text: t(result.kind === 'preview' ? 'account.downloadPreviewUnavailable' : 'account.downloadUnavailable'),
+                });
+            }
+        } catch (error) {
+            console.warn('[AccountTab] Current-song download failed', error);
+            failStatusLoading(loading, t('account.downloadFailed'));
+        } finally {
+            setIsDownloading(false);
+        }
     };
 
     return (
@@ -145,6 +188,15 @@ const AccountTab: React.FC<AccountTabProps> = ({
                         // changes nothing here, and must not lower what is stored for the other providers.)
                         onChange={(quality) => { if (quality !== litQuality) onAudioQualityChange(quality); }}
                     />
+                )}
+                {canDownloadCurrentSong && (
+                    <PanelButton disabled={isDownloading} onClick={() => void handleDownloadCurrentSong()}>
+                        {isDownloading ? (
+                            <><Loader2 size={14} className="animate-spin" />{t('account.downloadingSong')}</>
+                        ) : (
+                            <><Download size={14} />{t('account.downloadSong')}</>
+                        )}
+                    </PanelButton>
                 )}
             </PanelRow>
 

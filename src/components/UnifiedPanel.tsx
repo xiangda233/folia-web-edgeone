@@ -453,6 +453,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
             {currentTab === 'account' && (
                 <AccountTab
                     accountController={accountController}
+                    currentSong={currentSong}
                     audioQuality={audioQuality}
                     onAudioQualityChange={onAudioQualityChange}
                     onSyncData={onSyncData}

@@ -1,4 +1,4 @@
-import { createSafeObjectUrl } from '../../utils/blobGuards';
+import { triggerBlobDownload } from '../../utils/downloadBlob';
 import { sanitizeDownloadFileName } from '../../utils/downloadFileName';
 import { serializeEnhancedLrc } from '../../utils/lyrics/enhancedLrcSerializer';
 import {
@@ -7,6 +7,8 @@ import {
     serializeFoliaLyricDocument,
 } from '../../utils/lyrics/foliaLyricDocument';
 import type { ExportableLyric, LyricExportFormat } from './types';
+
+export { triggerBlobDownload };
 
 // src/services/lyricExport/lyricExportFiles.ts
 // Turns one export entry into a named file, and hands a finished blob to the browser.
@@ -76,18 +78,6 @@ export const buildLyricFileContent = (
         includeTranslation: options.includeTranslation,
         includeRomanization: options.includeRomanization,
     });
-};
-
-export const triggerBlobDownload = (blob: Blob, fileName: string): void => {
-    const url = createSafeObjectUrl(blob);
-    if (!url) throw new TypeError('Lyric export must produce a Blob');
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
 };
 
 /** Downloads a single song's lyrics in one format. */
