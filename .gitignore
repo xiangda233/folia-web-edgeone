@@ -113,3 +113,6 @@ public/nebbia-strokes.json
 .coven/
 # ignore workbuddy
 .workbuddy/
+
+# Local one-click production build.
+/dist-local/

@@ -294,10 +294,10 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 5000000,
-          importScripts: [localCoverWorkerImport, `folia-mods-sw.js?v=${createHash('sha256').update(fs.readFileSync(path.resolve(__dirname, 'public/folia-mods-sw.js'))).digest('hex').slice(0, 12)}`],
+          importScripts: [localCoverWorkerImport, ...['folia-mods-sw.js', 'folia-download-sw.js'].map(file => `${file}?v=${createHash('sha256').update(fs.readFileSync(path.resolve(__dirname, 'public', file))).digest('hex').slice(0, 12)}`)],
           // Docker serves this file dynamically; it must never be pinned in the PWA precache.
           // The cover route is stored with the worker script itself, so precaching it is redundant.
-          globIgnores: ['**/runtime-config.js', '**/assets/folium-icons/**', '**/folia-cover-sw.js', '**/folia-mods-sw.js'],
+          globIgnores: ['**/runtime-config.js', '**/assets/folium-icons/**', '**/folia-cover-sw.js', '**/folia-mods-sw.js', '**/folia-download-sw.js'],
           runtimeCaching: [{
             // Per-icon chunks load on demand. Their names are content-hashed, so an icon cached on
             // first use can be served as-is when the app later starts offline.
@@ -310,7 +310,7 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
           }],
           // API navigations must reach the deployment platform instead of the SPA shell. Opening a
           // local cover in its own tab is a navigation too, and the cover route already answers it.
-          navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/__folia_cover\//, /^\/__folia_mods\//]
+          navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/__folia_cover\//, /^\/__folia_mods\//, /^\/__folia_download\//]
         },
         manifest: {
           name: 'Folia Music',

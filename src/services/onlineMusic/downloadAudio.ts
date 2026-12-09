@@ -6,8 +6,12 @@ import { sanitizeDownloadFileName } from '../../utils/downloadFileName';
 import { triggerBlobDownload } from '../../utils/downloadBlob';
 import { omni } from './omni';
 import { AudioDownloadMetadataError } from './audioDownload/metadataTypes';
+import { detectAudioDownloadExtension } from './audioDownload/audioFormat';
+import { peekAudioStream } from './audioDownload/peekAudioStream';
+import { getBrowserDownloadWorker, saveBrowserDownload } from './audioDownload/browserDownload';
 
 export { AudioDownloadMetadataError };
+export { resolveAudioDownloadExtension } from './audioDownload/audioFormat';
 
 export type OnlineSongAudioDownloadResult =
     | { kind: 'downloaded' }
@@ -15,36 +19,6 @@ export type OnlineSongAudioDownloadResult =
     | { kind: 'master-unavailable' }
     | { kind: 'unavailable' }
     | { kind: 'unsupported' };
-
-const AUDIO_MIME_EXTENSIONS: Record<string, string> = {
-    'audio/aac': 'aac',
-    'audio/flac': 'flac',
-    'audio/x-flac': 'flac',
-    'audio/mpeg': 'mp3',
-    'audio/mp3': 'mp3',
-    'audio/mp4': 'm4a',
-    'audio/x-m4a': 'm4a',
-    'audio/ogg': 'ogg',
-    'audio/opus': 'opus',
-    'audio/wav': 'wav',
-    'audio/x-wav': 'wav',
-    'audio/webm': 'webm',
-};
-
-const KNOWN_AUDIO_EXTENSIONS = new Set(['aac', 'flac', 'mp3', 'm4a', 'ogg', 'opus', 'wav', 'webm', 'aiff', 'wma']);
-
-/** Picks a real container extension from the response type, then from the signed URL. */
-export const resolveAudioDownloadExtension = (contentType: string | null, rawUrl: string): string => {
-    const mimeType = contentType?.split(';', 1)[0]?.trim().toLowerCase();
-    if (mimeType && AUDIO_MIME_EXTENSIONS[mimeType]) return AUDIO_MIME_EXTENSIONS[mimeType];
-    try {
-        const extension = new URL(rawUrl).pathname.split('.').pop()?.toLowerCase();
-        if (extension && KNOWN_AUDIO_EXTENSIONS.has(extension)) return extension;
-    } catch {
-        // A response without a usable URL still downloads with the neutral extension below.
-    }
-    return 'audio';
-};
 
 /** Downloads the current online song using the same Omni source and quality preference as playback. */
 export const downloadOnlineSongAudio = async (
@@ -77,18 +51,31 @@ export const downloadOnlineSongAudio = async (
     // server does not store or proxy the downloaded song. Cross-origin cookies are never sent.
     const response = await fetch(audioUrl, { mode: 'cors', credentials: 'same-origin' });
     if (!response.ok) throw new Error(`Audio download failed with HTTP ${response.status}`);
-    const blob = await response.blob();
-    if (!blob.size) return { kind: 'unavailable' };
-
-    const extension = resolveAudioDownloadExtension(response.headers.get('content-type') || blob.type || null, response.url || audioUrl);
+    if (!response.body) return { kind: 'unavailable' };
+    const { prefix, stream } = await peekAudioStream(response.body);
+    if (!prefix.length) { await stream.cancel(); return { kind: 'unavailable' }; }
+    const extension = await detectAudioDownloadExtension(prefix, response.headers.get('content-type'), response.url || audioUrl);
     const title = song.name.trim() || `song-${String(song.id)}`;
     const fileName = `${sanitizeDownloadFileName(title, `song-${String(song.id)}`)}.${extension}`;
-    const [{ loadAudioDownloadMetadata }, { embedAudioMetadata }] = await Promise.all([
-        import('./audioDownload/downloadMetadata'),
-        import('./audioDownload/embedAudioMetadata'),
-    ]);
-    const metadata = await loadAudioDownloadMetadata(song);
-    const tagged = await embedAudioMetadata(blob, metadata);
-    triggerBlobDownload(tagged, fileName);
-    return { kind: 'downloaded' };
+    try {
+        const { loadAudioDownloadMetadata } = await import('./audioDownload/downloadMetadata');
+        const metadata = await loadAudioDownloadMetadata(song);
+        const worker = ['mp3', 'flac'].includes(extension) ? await getBrowserDownloadWorker() : null;
+        if (worker) {
+            const { streamAudioMetadata } = await import('./audioDownload/streamAudioMetadata');
+            const tagged = await streamAudioMetadata(stream, metadata);
+            // The streaming parser independently verifies the container before handing it off.
+            await saveBrowserDownload(worker, tagged.stream, fileName.replace(/\.[^.]+$/, `.${tagged.extension}`), tagged.mimeType);
+        } else {
+            const { embedAudioMetadata } = await import('./audioDownload/embedAudioMetadata');
+            const blob = await new Response(stream, { headers: { 'Content-Type': response.headers.get('content-type') || 'application/octet-stream' } }).blob();
+            const tagged = await embedAudioMetadata(blob, metadata);
+            triggerBlobDownload(tagged, fileName);
+        }
+        return { kind: 'downloaded' };
+    } catch (error) {
+        // An unconsumed response must not keep downloading after metadata or worker setup fails.
+        if (!stream.locked) await stream.cancel(error).catch(() => {});
+        throw error;
+    }
 };
