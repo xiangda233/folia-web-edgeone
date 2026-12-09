@@ -5,6 +5,9 @@ import { toPlayableAudioUrl } from '../../utils/appPlaybackHelpers';
 import { sanitizeDownloadFileName } from '../../utils/downloadFileName';
 import { triggerBlobDownload } from '../../utils/downloadBlob';
 import { omni } from './omni';
+import { AudioDownloadMetadataError } from './audioDownload/metadataTypes';
+
+export { AudioDownloadMetadataError };
 
 export type OnlineSongAudioDownloadResult =
     | { kind: 'downloaded' }
@@ -71,8 +74,14 @@ export const downloadOnlineSongAudio = async (
     if (!blob.size) return { kind: 'unavailable' };
 
     const extension = resolveAudioDownloadExtension(response.headers.get('content-type') || blob.type || null, response.url || audioUrl);
-    const title = song.name?.trim() || `song-${String(song.id)}`;
+    const title = song.name.trim() || `song-${String(song.id)}`;
     const fileName = `${sanitizeDownloadFileName(title, `song-${String(song.id)}`)}.${extension}`;
-    triggerBlobDownload(blob, fileName);
+    const [{ loadAudioDownloadMetadata }, { embedAudioMetadata }] = await Promise.all([
+        import('./audioDownload/downloadMetadata'),
+        import('./audioDownload/embedAudioMetadata'),
+    ]);
+    const metadata = await loadAudioDownloadMetadata(song);
+    const tagged = await embedAudioMetadata(blob, metadata);
+    triggerBlobDownload(tagged, fileName);
     return { kind: 'downloaded' };
 };

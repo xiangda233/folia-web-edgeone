@@ -4,6 +4,9 @@ import type { OmniAudioSource } from '@/types/onlineMusic';
 import { omni } from '@/services/onlineMusic/omni';
 import { triggerBlobDownload } from '@/utils/downloadBlob';
 import { downloadOnlineSongAudio, resolveAudioDownloadExtension } from '@/services/onlineMusic/downloadAudio';
+import { loadAudioDownloadMetadata } from '@/services/onlineMusic/audioDownload/downloadMetadata';
+import { embedAudioMetadata } from '@/services/onlineMusic/audioDownload/embedAudioMetadata';
+import { AudioDownloadMetadataError } from '@/services/onlineMusic/audioDownload/metadataTypes';
 
 vi.mock('@/services/onlineMusic/omni', () => ({
     omni: {
@@ -12,6 +15,8 @@ vi.mock('@/services/onlineMusic/omni', () => ({
     },
 }));
 vi.mock('@/utils/downloadBlob', () => ({ triggerBlobDownload: vi.fn() }));
+vi.mock('@/services/onlineMusic/audioDownload/downloadMetadata', () => ({ loadAudioDownloadMetadata: vi.fn() }));
+vi.mock('@/services/onlineMusic/audioDownload/embedAudioMetadata', () => ({ embedAudioMetadata: vi.fn() }));
 
 const song = {
     id: '42',
@@ -29,6 +34,11 @@ const audioSource = (patch: Partial<OmniAudioSource> = {}): OmniAudioSource => (
 beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(omni.isPreviewAudioSource).mockReturnValue(false);
+    vi.mocked(loadAudioDownloadMetadata).mockResolvedValue({
+        lyrics: '[00:00.00]Hello',
+        cover: { data: new ArrayBuffer(1), mimeType: 'image/png' },
+    });
+    vi.mocked(embedAudioMetadata).mockImplementation(async () => new Blob(['tagged audio']));
 });
 
 afterEach(() => {
@@ -52,6 +62,11 @@ describe('downloadOnlineSongAudio', () => {
             credentials: 'same-origin',
         });
         expect(triggerBlobDownload).toHaveBeenCalledWith(expect.any(Blob), 'Night of Knights.flac');
+        expect(loadAudioDownloadMetadata).toHaveBeenCalledWith(song);
+        expect(embedAudioMetadata).toHaveBeenCalledTimes(1);
+        const downloaded = vi.mocked(triggerBlobDownload).mock.calls[0][0];
+        expect(await downloaded.text()).toBe('tagged audio');
+        expect(triggerBlobDownload).toHaveBeenCalledTimes(1);
     });
 
     it('does not fetch a preview clip as if it were the full song', async () => {
@@ -62,6 +77,7 @@ describe('downloadOnlineSongAudio', () => {
         await expect(downloadOnlineSongAudio(song, 'hires')).resolves.toEqual({ kind: 'preview' });
         expect(fetchMock).not.toHaveBeenCalled();
         expect(triggerBlobDownload).not.toHaveBeenCalled();
+        expect(loadAudioDownloadMetadata).not.toHaveBeenCalled();
     });
 
     it('returns unavailable when Omni has no audio URL', async () => {
@@ -83,6 +99,16 @@ describe('downloadOnlineSongAudio', () => {
         vi.mocked(omni.getAudioSource).mockResolvedValue(audioSource());
         vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 403 })));
         await expect(downloadOnlineSongAudio(song, 'hires')).rejects.toThrow('HTTP 403');
+        expect(triggerBlobDownload).not.toHaveBeenCalled();
+    });
+
+    it.each(['lyrics', 'cover', 'embedding'] as const)('does not download extra or incomplete files when %s fails', async reason => {
+        vi.mocked(omni.getAudioSource).mockResolvedValue(audioSource());
+        vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(new Blob(['audio']))));
+        const failure = new AudioDownloadMetadataError(reason);
+        if (reason === 'embedding') vi.mocked(embedAudioMetadata).mockRejectedValue(failure);
+        else vi.mocked(loadAudioDownloadMetadata).mockRejectedValue(failure);
+        await expect(downloadOnlineSongAudio(song, 'hires')).rejects.toBe(failure);
         expect(triggerBlobDownload).not.toHaveBeenCalled();
     });
 });

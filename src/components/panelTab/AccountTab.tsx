@@ -20,7 +20,7 @@ import { PanelRow } from './shell/PanelRow';
 import { shortAccountId } from '../../utils/accountIdDisplay';
 import type { SongResult } from '../../types';
 import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
-import { downloadOnlineSongAudio } from '../../services/onlineMusic/downloadAudio';
+import { AudioDownloadMetadataError, downloadOnlineSongAudio } from '../../services/onlineMusic/downloadAudio';
 import { beginStatusLoading, cancelStatusLoading, completeStatusLoading, failStatusLoading, setStatusMessage } from '../../stores/useStatusMessageStore';
 import { PlaybackSignalPathButton } from '../hifi/PlaybackSignalPathButton';
 
@@ -123,7 +123,10 @@ const AccountTab: React.FC<AccountTabProps> = ({
             }
         } catch (error) {
             console.warn('[AccountTab] Current-song download failed', error);
-            failStatusLoading(loading, t('account.downloadFailed'));
+            const failureKey = error instanceof AudioDownloadMetadataError
+                ? { lyrics: 'account.downloadLyricsFailed', cover: 'account.downloadCoverFailed', embedding: 'account.downloadEmbeddingFailed' }[error.reason]
+                : 'account.downloadFailed';
+            failStatusLoading(loading, t(failureKey));
         } finally {
             setIsDownloading(false);
         }
