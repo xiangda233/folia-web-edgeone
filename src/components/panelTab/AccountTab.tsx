@@ -113,7 +113,7 @@ const AccountTab: React.FC<AccountTabProps> = ({
     const handleDownloadCurrentSong = async () => {
         if (!currentSong || !canDownloadCurrentSong || isDownloading) return;
         setIsDownloading(true);
-        const loading = beginStatusLoading(t('account.downloadingSong'));
+        const loading = beginStatusLoading(t('account.downloadingSong'), { channel: 'audio-download' });
         try {
             const result = await downloadOnlineSongAudio(currentSong, audioQuality);
             if (result.kind === 'downloaded') {

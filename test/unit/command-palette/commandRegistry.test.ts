@@ -237,6 +237,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleRandomVisualizerModePerSong: vi.fn(),
             toggleGlowBlurQuantize: vi.fn(),
             setVisualizerBackgroundMode: vi.fn(),
+            setNomandBackgroundTuning: vi.fn(),
             setMonetBackgroundTuning: vi.fn(),
             setLatentBackgroundTuning: vi.fn(),
             cycleNebbiaBehind: vi.fn(() => 'aquarium' as const),
@@ -543,7 +544,7 @@ describe('command palette registry', () => {
         expect(scene.command.id).toBe('visualizer-nebbia-behind-cycle');
         expect(scene.command.execute(scene.input, context)).toBe(true);
         expect(context.visualizer.cycleNebbiaBehind).toHaveBeenCalled();
-        expect(context.shared.setStatusMsg).toHaveBeenCalledWith({ type: 'success', text: 'Outside the window: aquarium' });
+        expect(context.shared.setStatusMsg).toHaveBeenCalledWith({ type: 'success', text: 'Outside the window: aquarium', channel: 'setting:nebbia_tuning:behind' });
 
         const [glass] = getCommandPaletteMatches('glass style', context);
         expect(glass.command.id).toBe('visualizer-nebbia-glass-cycle');

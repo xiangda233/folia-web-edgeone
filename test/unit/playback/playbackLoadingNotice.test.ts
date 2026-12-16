@@ -7,11 +7,11 @@ const source = 'https://example.test/audio';
 const deck = () => Object.assign(new EventTarget(), { src: source, paused: true, readyState: 0, currentTime: 0,
     error: null as { code: number } | null, getAttribute(name: string) { return name === 'src' ? this.src : null; } });
 const loading = () => {
-    const message = beginStatusLoading('loading');
+    const message = beginStatusLoading('loading', { channel: 'playback-load' });
     vi.advanceTimersByTime(STATUS_LOADING_DELAY_MS);
     return message;
 };
-beforeEach(() => { vi.useFakeTimers(); useStatusMessageStore.setState({ message: null }); });
+beforeEach(() => { vi.useFakeTimers(); useStatusMessageStore.setState({ message: null, entries: [] }); });
 afterEach(() => { dropWaitingStatusLoaders(); vi.useRealTimers(); });
 
 describe('playback loading feedback', () => {
@@ -48,7 +48,7 @@ describe('playback loading feedback', () => {
         audio.error = { code: 3 };
         audio.dispatchEvent(new Event('error'));
         expect(useStatusMessageStore.getState().message).toMatchObject({ type: 'error', text: 'failed' });
-        useStatusMessageStore.setState({ message: null });
+        useStatusMessageStore.setState({ message: null, entries: [] });
         audio.error = null;
         const remove = vi.spyOn(audio, 'removeEventListener');
         const dispose = watchPlaybackLoading(loading(), audio as unknown as HTMLAudioElement, source, () => true, 'loaded', 'failed');

@@ -18,7 +18,7 @@ type AppDialogsProps = {
 
 const AppDialogs: React.FC<AppDialogsProps> = ({ model, belowGuestToolbar = false }) => {
     countRender('AppDialogs');
-    const { statusToast, lyricMatchDialog, unavailableReplacementDialog, settingsDialog, wallpaperEntryConfirmDialog } = model;
+    const { statusToasts, lyricMatchDialog, unavailableReplacementDialog, settingsDialog, wallpaperEntryConfirmDialog } = model;
     // The settings window is the largest tree the app mounts at a click. Read deferred, it is
     // rendered in slices between frames rather than in the click's own task, which held every frame
     // (the panel closing, the picture) until all of it was built. Closing is not deferred: the
@@ -28,13 +28,13 @@ const AppDialogs: React.FC<AppDialogsProps> = ({ model, belowGuestToolbar = fals
     return (
         <>
             {createPortal(
-                <div className={`pointer-events-none fixed inset-x-0 z-[210] grid justify-items-center px-4 ${
+                <div className={`status-toast-stack pointer-events-none fixed right-4 md:right-8 z-[210] flex flex-col items-end gap-2 ${
                     belowGuestToolbar
                         ? 'top-[calc(7.5rem+env(safe-area-inset-top))] sm:top-[calc(4.5rem+env(safe-area-inset-top))]'
-                        : 'top-[30px]'
+                        : 'top-[56px]'
                 }`}>
                     <AnimatePresence>
-                        {statusToast && <StatusToast key={statusToast.toastKey} toast={statusToast} />}
+                        {[...statusToasts].reverse().map(toast => <StatusToast key={toast.toastKey} toast={toast} />)}
                     </AnimatePresence>
                 </div>,
                 document.body,
