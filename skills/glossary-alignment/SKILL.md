@@ -67,7 +67,7 @@ bravais 的口头说法大多来自它的设计稿（不在仓库里，常用的
 | 批量模式 | 目录树面板开着时的首页本地层；core 侧 `useLibraryDirectorySelection` |
 | 管理隐藏视图 | `useLibraryDirectoryVisibility`（`browse` / `manage` / `manage-hidden-only`） |
 | 表单态（改名、删除确认、加入歌单） | `reduceBravaisForm`、`BravaisSeamFormView` |
-| 缝里的账户入口（点了打开登录窗口） | `BravaisSeamAccountSwitcher`（`useBravaisHomeAccount`）；窗口本身 `src/components/login/LoginHost`，`openLoginWindow` |
+| 缝里的账户入口（点了打开登录窗口） | `BravaisSeamAccountSwitcher`（`useBravaisHomeAccount`）；窗口本身 `src/components/login/LoginHost.tsx`，`openLoginWindow` |
 | 移除的两段翻牌 | `detectRemovedEntries`、`maskRemovedEntries` |
 | 整墙出场 / 入场（换页签、从搜索 / 播放页进出） | `planWallWave`、`BravaisEntrance`；换层种类 `resolveShiftKind`（push / back / replace / enter / exit） |
 | 降低动态效果（bravais） | `resolveBravaisReducedTransitions` |

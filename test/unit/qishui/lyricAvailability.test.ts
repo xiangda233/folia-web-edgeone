@@ -17,7 +17,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const offeredSources = (): LyricProviderSource[] => {
     let sources: LyricProviderSource[] = [];
-    const Probe = () => { sources = useLyricMatchSources(); return null; };
+    const Probe = () => { sources = useLyricMatchSources().sources; return null; };
     const container = document.body.appendChild(document.createElement('div'));
     const root = createRoot(container);
     try {

@@ -1036,7 +1036,7 @@ export function usePlaybackQueueController({
         if (!isLatestPlaybackRequest()) {
             cancelStatusLoading(loadingMessage);
             // The play that overtook this one may end without asking for a song of its own.
-            withdrawAsk(song);
+            withdrawAsk(song, askedStart);
             giveBackUnusedCopy();
             isLatestPlaybackRequest.abandon();
             return;

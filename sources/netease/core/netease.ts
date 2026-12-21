@@ -335,7 +335,7 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
             if (!anonCookie && endpoint.startsWith('/song/url')) {
                 throw neteaseError('unavailable', 'NetEase anonymous session could not be initialized');
             }
-            cookieToUse = readNeteaseCookie() || anonCookie;
+            cookieToUse = readNeteaseCookie() || anonCookie || '';
         }
     }
 

@@ -105,6 +105,7 @@ import { useHifiAutomixGate } from './components/hifi/useHifiAutomixGate';
 import { useWebEngineYield } from './components/hifi/useWebEngineYield';
 import { useHifiMediaSessionKeepAlive } from './components/hifi/useHifiMediaSessionKeepAlive';
 import { useHifiMpris } from './components/hifi/useHifiMpris';
+import { useNativeSmtc } from './components/systemMediaControls/useNativeSmtc';
 import { useHifiWebRouteNotice } from './components/hifi/useHifiWebRouteNotice';
 import { isHifiRoute, useHifiTrackStore } from './services/hifi/hifiPlayback';
 import { useStemMixer } from './services/stemMixer/useStemMixer';
@@ -122,6 +123,7 @@ import { useElectronWindowPlaybackHandoff } from './components/app/playback/rest
 import { useMediaSessionBridge } from './hooks/useMediaSessionBridge';
 import { usePlayerChromeAutoHide } from './hooks/usePlayerChromeAutoHide';
 import { useMacWallpaperHitRegions } from './hooks/useMacWallpaperHitRegions';
+import { useWallpaperTextInput } from './components/app/wallpaper-text-input/useWallpaperTextInput';
 import { useIdleCursorHide } from './hooks/useIdleCursorHide';
 import { usePlaybackAudioBridge } from './components/app/playback/bridges/usePlaybackAudioBridge';
 import { useTranscodeFallback } from './hooks/useTranscodeFallback';
@@ -289,8 +291,6 @@ export default function App() {
     // Player Data
     useOnlineSongMetadataHydration(currentSong, setCurrentSong);
 
-    // Queue
-
     // UI State
     useProviderNotices(t);
     // Watches the imported local folders and rescans them when their contents change.
@@ -378,9 +378,6 @@ export default function App() {
     // Progress Bar State
     // Removed isDragging and sliderValue as they are handled by ProgressBar component
 
-    // Audio Analysis State
-
-    // Refs
     // The mutable substrate the playback controllers coordinate through; see the hook for why it
     // has to be held here rather than by any one of them.
     const {
@@ -453,6 +450,8 @@ export default function App() {
     } = useDesktopSettingsStore(useShallow(selectDesktopSettingsSnapshot));
     // macOS wallpaper mode: click catchers over the controls, so Stage Manager ignores those clicks.
     useMacWallpaperHitRegions(wallpaperMode);
+    // Wallpaper mode has no keyboard: a focused text field gets the small typing window instead.
+    useWallpaperTextInput(wallpaperMode);
     const {
         stageTrackPillMode,
         stageTrackPillOnHome,
@@ -908,6 +907,7 @@ export default function App() {
         localSongs,
         localPlaylists,
         isLyricMatchOpen,
+        canOpenLyricMatch,
         openLyricMatch,
         closeLyricMatch,
         loadLocalSongs,
@@ -1444,6 +1444,8 @@ export default function App() {
     useMediaSessionBridge(mediaSessionOptions);
     // Linux: on the HiFi route the system media controls come from main's MPRIS, fed the same.
     useHifiMpris(mediaSessionOptions);
+    // Windows, opt-in (#1506): main's own SMTC, on both routes, fed the same.
+    useNativeSmtc(mediaSessionOptions);
     useHifiMediaSessionKeepAlive();
     useHifiWebRouteNotice();
 
@@ -1778,6 +1780,8 @@ export default function App() {
         setPersonalFmSelection,
         runAutoMatchBestLyric: handleAutoMatchBestLyricForCurrentSong,
         toggleCurrentSongPureMusicMark: handleToggleCurrentSongPureMusicMark,
+        canOpenLyricMatch,
+        openLyricMatch,
         toggleSongLike: handleLike,
         isSongLiked: resolveSongLiked(displaySong, { isFoliaSongLiked, starredNavidromeSongIds }),
 

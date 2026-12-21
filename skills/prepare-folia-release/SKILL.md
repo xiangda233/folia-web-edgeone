@@ -61,7 +61,7 @@ For desktop/Realeco, write the same stable `A.B.C` value to:
 
 For Docker, update `deploy/docker/VERSION` to a stable version greater than its current value. If the user did not specify a Docker version, propose the next patch version separately and confirm it before writing.
 
-The eventual release commit's complete message must be exactly `release: vA.B.C`; extra body text fails `.github/workflows/electron-release.yml`. Report this requirement, but do not create the commit without explicit authorization.
+The eventual release commit's complete message must be exactly `release: vA.B.C`; extra body text fails `https://github.com/chthollyphile/folia-major/blob/main/.github/workflows/electron-release.yml`. Report this requirement, but do not create the commit without explicit authorization.
 
 ## 5. Validate the prepared release
 

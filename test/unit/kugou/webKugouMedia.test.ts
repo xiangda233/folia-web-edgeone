@@ -16,6 +16,40 @@ const audioResponse = (status = 200, extra = {}) => new Response('abcd', { statu
     headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': '4', 'Accept-Ranges': 'bytes, bytes', ...extra } });
 afterEach(() => vi.unstubAllGlobals());
 
+describe('EdgeOne anonymous lyric fallback', () => {
+    const target = 'https://krcs.kugou.com/search?ver=1&man=no&client=mobi&hash=ABC&duration=269000&album_audio_id=32100650';
+    const fallback = (url: string) => new Request(base + '/api/lyric-proxy?use=fallback&url=' + encodeURIComponent(url), {
+        headers: { Cookie: 'private-browser-cookie', Authorization: 'private-browser-header' },
+    });
+
+    it('relays allowed anonymous searches without forwarding credentials or upstream cookies', async () => {
+        const send = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(async () => new Response('{"ok":true}', {
+            headers: { 'Set-Cookie': 'private-upstream-cookie' },
+        }));
+        vi.stubGlobal('fetch', send);
+        const response = await lyricProxy({ request: fallback(target) });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ ok: true });
+        expect(response.headers.get('set-cookie')).toBeNull();
+        const sent = new Headers(send.mock.calls[0][1].headers);
+        expect(sent.has('authorization')).toBe(false);
+        expect(sent.has('cookie')).toBe(false);
+    });
+
+    it('refuses other hosts, unlisted parameters and disabled platforms before any fetch', async () => {
+        const send = vi.fn();
+        vi.stubGlobal('fetch', send);
+        for (const bad of [target.replace('krcs.kugou.com', 'example.org'), target + '&token=bad']) {
+            const response = await lyricProxy({ request: fallback(bad) });
+            expect(response.status).toBe(403);
+            expect(response.headers.get('X-Folia-Relay')).toBe('refused');
+        }
+        const env = { FOLIA_LYRIC_FALLBACK_PLATFORMS: 'qq' };
+        expect((await lyricProxy({ request: fallback(target), env })).status).toBe(403);
+        expect(send).not.toHaveBeenCalled();
+    });
+});
+
 describe('KuGou web media relay', () => {
     it('enables only explicitly configured same-origin deployment relays', () => {
         const error = (message: string) => new Error(message);

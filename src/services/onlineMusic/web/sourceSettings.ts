@@ -16,11 +16,10 @@ function readWebStates(): Record<string, unknown> {
 export function restoreWebSourceSettings(): void {
     if (typeof window === 'undefined' || window.electron) return;
     const saved = readWebStates();
-    const registered = listOnlineMusicProviders();
-    setSourceStates(Object.fromEntries(registered.flatMap(({ id }) => {
-        const choice = Object.hasOwn(saved, id) ? saved[id] : undefined;
-        return choice === 'disabled' || (choice === 'matching' && canSourceMatchOnly(id)) ? [[id, choice]] : [];
-    })));
+    // An absent provider may still have an anonymous lyric fallback. Respect explicit opt-outs there too.
+    setSourceStates(Object.fromEntries(Object.entries(saved).filter(([id, choice]) =>
+        choice === 'disabled' || (choice === 'matching' && getOnlineMusicProvider(id) && canSourceMatchOnly(id)),
+    )));
 }
 
 export function readWebSourceSettings(): ModSourceStatesPayload {

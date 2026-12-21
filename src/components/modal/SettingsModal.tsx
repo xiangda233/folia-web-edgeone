@@ -392,7 +392,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         landOn(initialAnchor.rowId ?? initialAnchor.id, initialAnchor.id);
     }, [initialAnchor]);
 
-    // Cache State
     const [cacheSizes, setCacheSizes] = useState({
         playlist: '0 B',
         lyrics: '0 B',
@@ -756,7 +755,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             });
     };
 
-    // Test Navidrome connection
     const testNavidromeConnection = async () => {
         if (!navidromeUrl || !navidromeUsername || !navidromePassword) {
             setNavidromeTestStatus('failed');
@@ -786,7 +784,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         }
     };
 
-    // Toggle Navidrome enabled
     const handleToggleNavidromeEnabled = (enabled: boolean) => {
         setNavidromeEnabled(enabled);
         setNavidromeEnabledState(enabled);
@@ -795,7 +792,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         }
     };
 
-    // Clear Navidrome config
     const handleClearNavidrome = () => {
         clearNavidromeConfig();
         dismissNavidromeServerPreset();
@@ -888,7 +884,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         }
     };
 
-    // const isDaylight = theme?.name === 'Daylight Default'; // Deprecated, passed as prop
     const overlayBackground = isDaylight ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.5)';
     const shellTransition = { duration: 0.24, ease: 'easeOut' as const };
     // The move is one transform rather than y and scale. motion hands opacity and transform to the
@@ -1301,8 +1296,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                 </SettingsKitThemeContext.Provider>
 
-                {/* Footer (Empty now) */}
-                {/* <div className="mt-8 pt-0 border-t-0 p-0" /> */}
                 <AnimatePresence>
                     {meowEasterEgg && (
                         <motion.img

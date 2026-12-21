@@ -37,7 +37,7 @@ const theme: Theme = {
 };
 const props = {
     theme, isDaylight: false, isInteractive: true,
-    onPlay: vi.fn(), onPlayAll: vi.fn(), onShuffle: vi.fn(), onToggle: vi.fn(), onEnterPlayer: vi.fn(),
+    onPlay: vi.fn(), onPlayAll: vi.fn(), onShuffle: vi.fn(), onToggle: vi.fn(), onEnterPlayer: vi.fn(), onOpenLattice: vi.fn(),
 };
 const mount = async () => {
     root = createRoot(document.createElement('div'));

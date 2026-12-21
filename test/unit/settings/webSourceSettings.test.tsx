@@ -7,6 +7,7 @@ import { SettingsPageContext, type SettingsPageContextValue } from '@/components
 import { registerWebSource as registerBodian } from '@/services/onlineMusic/web/bodian';
 import { registerWebSource as registerQishui } from '@/services/onlineMusic/web/qishui';
 import { omni } from '@/services/onlineMusic/omni';
+import { sourceSwitchedOff } from '@/services/onlineMusic/sourceReadiness';
 import { getSourceState, setSourceStates } from '@/services/onlineMusic/sourceStates';
 import { restoreWebSourceSettings, switchWebSourceSetting } from '@/services/onlineMusic/web/sourceSettings';
 
@@ -24,6 +25,13 @@ afterEach(async () => {
 });
 
 describe('web Sources settings', () => {
+    it('keeps an absent source out of anonymous fallback without enabling unsupported matching', () => {
+        localStorage.setItem('folia.web.sourceStates', JSON.stringify({ qq: 'disabled', missing: 'matching' }));
+        restoreWebSourceSettings();
+        expect(sourceSwitchedOff('qq')).toBe(true);
+        expect(getSourceState('missing')).toBe('enabled');
+    });
+
     it('uses the original rows for both sources and persists a single browser toggle', async () => {
         registerBodian();
         registerQishui();

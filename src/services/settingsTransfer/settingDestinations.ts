@@ -209,11 +209,14 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'lattice_wall_form': bundle('home', 'string', { notInConfig: `队列拼贴墙（Lattice）用海报墙还是电台墙，OBS 页面没有这面墙${OBS_RULE}` }),
     'lattice_radio_hide_upcoming': bundle('home', 'boolean', { notInConfig: `队列拼贴墙（Lattice）电台墙的问号卡，OBS 页面没有这面墙${OBS_RULE}` }),
     'library_wall_collection_tilt': bundle('home', 'boolean', { notInConfig: `资料库墙集合页的倾斜，OBS 页面没有这面墙${OBS_RULE}` }),
+    'library_wall_home_wide_seam': bundle('home', 'boolean', { notInConfig: `资料库首页宽信息条（书背 + 目录页），OBS 页面没有这面墙${OBS_RULE}` }),
 
     // 歌词
     'local_lyric_format_order': bundle('lyrics', 'json'),
     'local_lyrics_priority': bundle('lyrics', 'string'),
     'preferred_alternative_lyric_source': bundle('lyrics', 'string'),
+    // 匿名歌词与信息保底的总开关（stores/useLyricFallbackSettingsStore.ts）：功能类，不进配置码。
+    'lyric_fallback_enabled': bundle('lyrics', 'boolean'),
     // 上传的字体文件不跟着走，只有系统字体族名可以移植。
     'lyrics_filter_enabled': bundle('lyrics', 'boolean'),
     'lyrics_filter_pattern': bundle('lyrics', 'string'),
@@ -229,6 +232,10 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
 
     // 播放控制
     'folia_guest_audio_quality': bundle('playback', 'string'),
+    'folia.web.sourceStates': local('availability of the web sources deployed on this site'),
+    'folia_web_mod_policy': local('browser mod permissions for this installation'),
+    'folia_web_ai_v1': local('browser AI credentials'),
+    'folia_web_deepseek_ai_v1': local('legacy browser AI credentials'),
     'default_audio_quality': bundle('playback', 'string'),
     'folia_auto_skip_unplayable': bundle('playback', 'boolean'),
     'folia_auto_play_on_launch': bundle('playback', 'boolean'),
@@ -255,6 +262,7 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'folia_hifi_navidrome': bundle('playback', 'boolean'),
     'audio_equalizer_settings': bundle('playback', 'json', { note: 'the ten-band equalizer model' }),
     'folia_shuffle_round_no_repeat': bundle('playback', 'boolean'),
+    'folia_track_click_filtered_queue': bundle('playback', 'boolean'),
     'folia_stem_mixer_enabled': bundle('playback', 'boolean'),
     'folia_stem_mixer_gains': bundle('playback', 'json', { note: 'per-stem gain of the mixer' }),
 
@@ -283,6 +291,11 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'folia_cache_size': bundle('storage', 'number'),
     'folia_media_cache_limit_gb': bundle('storage', 'number'),
     'local_library_auto_scan': bundle('storage', 'boolean'),
+    'local_library_auto_match_lyrics': bundle('storage', 'boolean'),
+    'local_library_auto_match_title': bundle('storage', 'boolean'),
+    'local_library_auto_match_artists': bundle('storage', 'boolean'),
+    'local_library_auto_match_album': bundle('storage', 'boolean'),
+    'local_library_auto_match_cover': bundle('storage', 'boolean'),
 
     // 桌面。The tray, window and wallpaper switches are the main process's own values: it sends
     // them on launch and setDesktopPreferenceSnapshot writes them over localStorage, so a value
@@ -399,6 +412,7 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'folia_last_seen_ponder_onboarding_version': local('onboarding progress of this install'),
     'folia_ponder_seen': local('onboarding progress of this install'),
     'library_suite_prompt_seen': local('onboarding progress of this install'),
+    'folia_external_source_notices': local('which notices about sources Folia no longer ships this install answered'),
     // 会话与运行态
     'active_online_provider_id': local('the account session this install is on'),
     'folia_playback_source': local('what is playing right now'),
@@ -457,6 +471,10 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     // A preference (auto / high-performance / low-power), not a GPU name — another machine's cards
     // only make it fall back. Excluded for the same snapshot reason as the switches above.
     'gpu_preference': local('held by the main process; the launch snapshot overwrites an imported value'),
+    // Windows only (#1506): which program registers the system media controls on this machine.
+    'native_smtc': local('held by the main process; the launch snapshot overwrites an imported value'),
+    // Goes with the switch above: how large a cover this machine hands to programs like Wallpaper Engine.
+    'native_smtc_cover_size': local('belongs with the native_smtc switch of this machine, which stays here too'),
     // Also the only switch on a confirmation: writing it straight would put a machine into wallpaper
     // mode without the first-entry prompt (review of #1041).
     'wallpaper_mode': local('held by the main process, and it must not skip the first-entry confirmation'),

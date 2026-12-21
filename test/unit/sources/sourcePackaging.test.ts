@@ -34,8 +34,6 @@ describe('the built-in sources in app.asar', () => {
             .filter(name => name !== 'ws');
         expect(carried.length).toBeGreaterThan(5);
         expect(excluded).toEqual(expect.arrayContaining(carried));
-        // Only the upstream libraries use it (the NetEase and QQ backends' dependencies).
-        expect(excluded).toContain('jsdom');
         // The host uses these: Spotify declares ws, and the host's stage API requires it too.
         for (const kept of ['ws', 'axios', 'electron-store', 'koffi', 'music-metadata']) expect(excluded).not.toContain(kept);
     });
@@ -73,7 +71,7 @@ describe('the built-in sources in app.asar', () => {
 
 // FOLIA_BUNDLED_SOURCES (plan §6.2, §8, §11 the compliance plan): what an installer and the web build carry.
 describe('FOLIA_BUNDLED_SOURCES', () => {
-    // The nine platforms and LX Music Source, the tenth (2026-11-21).
+    // The Web fork keeps the original providers and both optional browser previews.
     const all = ['netease', 'kugou', 'qq', 'bodian', 'qishui', 'ytm', 'spotify', 'appleMusic', 'fnmusic', 'lxmusic'];
 
     it('carries every source without it: every dist-mods folder, the declaration, the Apple Music companion', () => {

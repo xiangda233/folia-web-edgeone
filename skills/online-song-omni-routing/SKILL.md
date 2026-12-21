@@ -112,7 +112,7 @@ Direct provider calls are still not the default for cross-provider features. Use
 
 If Omni lacks a normal capability, add the capability to `src/types/onlineMusic.ts` and `src/services/onlineMusic/omni.ts`, then implement it in each applicable adapter. Do not create a second public bypass around Omni.
 
-One platform's rule stays with the platform. Shared code asks a capability or an adapter member, not a platform id. `test/unit/onlineMusic/omniArchitecture.test.ts` counts the lines outside a platform's own folders that name it, against the list in `test/unit/onlineMusic/platformNamePlaces.ts`; a count may only go down. Do not unify two platforms' code only because it looks alike.
+One platform's rule stays with the platform. Shared code asks a capability or an adapter member, not a platform id. `dev/dedicatus/checks/platformNames.mjs` counts the lines outside a platform's own folders that name it, against the list in `dev/dedicatus/platformNamePlaces.mjs`; a count may only go down. Do not unify two platforms' code only because it looks alike.
 
 ## Identity and normalization rules
 

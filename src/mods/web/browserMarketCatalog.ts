@@ -73,7 +73,7 @@ export const normalizeBrowserCatalog = (value: unknown): ModMarketCatalog => {
         const url = external(entry.url);
         if (!id || awesomeSeen.has(id) || !url) return [];
         awesomeSeen.add(id);
-        return [{ id, url, name: text(entry.name, 120) ?? id, description: text(entry.description), category: text(entry.category, 40),
+        return [{ id, url, download: null, name: text(entry.name, 120) ?? id, description: text(entry.description), category: text(entry.category, 40),
             kind: ['source', 'plugin', 'app', 'tool'].includes(String(entry.kind)) ? entry.kind as ModAwesomeEntry['kind'] : 'other',
             homepage: external(entry.homepage), bugs: external(entry.bugs), owners: owners(entry.owners), tags: list(entry.tags),
             addedAt: text(entry.addedAt, 40), updatedAt: text(entry.updatedAt ?? entry.addedAt, 40) }];

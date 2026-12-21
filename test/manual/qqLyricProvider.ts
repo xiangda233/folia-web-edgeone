@@ -10,7 +10,7 @@
 import type { SongResult } from '../../src/types';
 import { parseLyricsByFormat } from '../../src/utils/lyrics/parserCore';
 import { detectTimedLyricFormat } from '../../src/utils/lyrics/formatDetection';
-import { qrcDecrypt } from '../../sources/qq/core/qrcDecrypt';
+import { qrcDecrypt } from '../../packages/folium-source-kit/src/qrcDecrypt';
 import { applyDetectedChorusEffects, applyChorusRangesByTime } from '../../src/utils/lyrics/chorusEffects';
 import type { ChorusRange } from '../../src/utils/lyrics/chorusEffects';
 import { getOriginalCoverUrl } from '../../src/utils/coverUrl';

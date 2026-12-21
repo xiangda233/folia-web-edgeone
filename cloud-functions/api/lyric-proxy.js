@@ -1,6 +1,11 @@
 import { allowOrigin } from '../_shared/originGuard.mjs';
-// Same-origin relay for QQ's public musicu endpoint; never forward browser credentials.
-export async function onRequest({ request }) {
+import {
+    LYRIC_FALLBACK_RELAY_USE, LYRIC_RELAY_TABLE, lyricFallbackRelayPlatforms,
+    lyricRelayResponseHeaders, relayLyricFallbackRequest,
+} from '../../shared/lyricRelay.mjs';
+
+// Keep EdgeOne's existing playback and cover routes separate from the anonymous lyric allowlist.
+export async function onRequest({ request, env = {} }) {
     const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
     const fail = (status, error) => Response.json({ error }, { status, headers });
     const url = new URL(request.url);
@@ -11,6 +16,21 @@ export async function onRequest({ request }) {
     if (!['GET', 'POST'].includes(request.method)) return fail(405, 'Method not allowed');
     const raw = url.searchParams.get('url');
     if (!raw) return fail(400, 'Missing url parameter');
+    if (url.searchParams.get('use') === LYRIC_FALLBACK_RELAY_USE) {
+        if (Number(request.headers.get('content-length')) > LYRIC_RELAY_TABLE.maxRequestBytes) {
+            return fail(413, 'Request too large');
+        }
+        const answer = await relayLyricFallbackRequest({
+            targetUrl: raw,
+            method: request.method,
+            readHeader: name => request.headers.get(name),
+            body: request.method === 'POST' ? new Uint8Array(await request.arrayBuffer()) : undefined,
+            platforms: lyricFallbackRelayPlatforms({ FOLIA_LYRIC_FALLBACK_PLATFORMS: env.FOLIA_LYRIC_FALLBACK_PLATFORMS }),
+        });
+        return new Response([204, 205, 304].includes(answer.status) ? null : answer.body, {
+            status: answer.status, headers: { ...headers, ...lyricRelayResponseHeaders(answer) },
+        });
+    }
     let target;
     try { target = new URL(raw); } catch { return fail(400, 'Invalid URL'); }
     // The existing KuGou provider's fixed, public legacy play-info fallback (not an arbitrary mobile-site relay).
