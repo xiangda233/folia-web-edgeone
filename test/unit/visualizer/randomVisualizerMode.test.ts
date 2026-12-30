@@ -220,12 +220,13 @@ describe('per-song random lyric styles', () => {
         state().handleSetClassicTuning({ wordSpacing: 1.3 });
         const tunings = collectVisualizerTunings(state() as unknown as Record<string, unknown>);
         const mode = state().visualizerMode;
+        const randomBefore = state().randomVisualizerModePerSong;
         const { config, plan } = planConfigImport('{"rvm":["sonnet"]}', controls);
         expect(plan.changes.map(change => change.key)).toEqual(['randomVisualizerModes']);
 
         applyImportedConfig(config, ['randomVisualizerModes'], controls);
         expect(state().randomVisualizerModes).toEqual(['sonnet']);
-        expect(state().randomVisualizerModePerSong).toBe(false);
+        expect(state().randomVisualizerModePerSong).toBe(randomBefore);
         expect(state().visualizerMode).toBe(mode);
         expect(collectVisualizerTunings(state() as unknown as Record<string, unknown>)).toEqual(tunings);
     });

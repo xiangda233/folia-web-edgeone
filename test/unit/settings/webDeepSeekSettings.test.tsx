@@ -57,8 +57,19 @@ describe('web AI settings', () => {
         expect(host.textContent).toContain('options.openaiApiStream');
         expect(host.textContent).toContain('options.openaiApiTemperature');
         const switches = [...host.querySelectorAll<HTMLButtonElement>('[role=switch]')];
-        expect(switches).toHaveLength(2);
-        expect(switches.at(-1)?.disabled).toBe(true);
+        expect(switches).toHaveLength(4);
+        const [, proxy, colors, icons] = switches;
+        expect(proxy.disabled).toBe(true);
+        expect(host.textContent).toContain('options.aiThemeWordColors');
+        expect(host.textContent).toContain('options.aiThemeLyricsIcons');
+        const checked = () => [colors, icons].map(toggle => toggle.getAttribute('aria-checked'));
+        expect(checked()).toEqual(['true', 'true']);
+        await act(async () => { colors.click(); });
+        expect(checked()).toEqual(['false', 'true']);
+        await act(async () => { icons.click(); });
+        expect(checked()).toEqual(['false', 'false']);
+        await act(async () => { colors.click(); icons.click(); });
+        expect(checked()).toEqual(['true', 'true']);
         expect(host.textContent).toContain('options.webAiProxyDesc');
     });
     it('clears a saved key and updates the shared availability status', async () => {

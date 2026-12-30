@@ -19,6 +19,7 @@ export const TEST_FILE_READS = [
     { file: 'test/unit/onlineMusic/downloadAudio.test.ts', kind: 'data', reads: 'audio container fixtures' },
     { file: 'test/unit/onlineMusic/neteaseRaw.test.ts', kind: 'data', reads: 'installed API package modules and pinned version' },
     { file: 'test/unit/services/aiTextArchitecture.test.ts', kind: 'contract', reads: 'AI request entry points and shared theme schema' },
+    { file: 'test/unit/buildContributors.test.ts', kind: 'data', reads: 'CONTRIBUTORS.md 的贡献者表和 .all-contributorsrc，核对构建期注入的姓名、账号、资料链接和头像' },
     { file: 'test/unit/dedicatus/contracts/appearanceConfig.test.ts', kind: 'contract', reads: 'D511/D512：visualConfigTransfer.ts 的 import 行，找出外观类 store，再核对它们的存储键都登记了去向' },
     { file: 'test/unit/dedicatus/contracts/builtinSourceKeys.test.ts', kind: 'contract', reads: 'D507：各平台主进程文件里的会话键常量，核对 builtinSources.cjs 的 storeKeys 和它们一致' },
     { file: 'test/unit/dedicatus/contracts/cacheCategories.test.ts', kind: 'contract', reads: 'D509：resourceKeys.ts 的 SongResourceKind，核对每种资源键都有分表和清理分类' },
